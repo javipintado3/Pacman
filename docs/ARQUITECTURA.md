@@ -12,7 +12,9 @@ Pacman/
 │   ├── config.js     Datos y reglas: mapa, velocidades, puntos, fantasmas, niveles
 │   ├── game.js       Cerebro: movimiento, IA de fantasmas, puntos, vidas, niveles
 │   ├── render.js     Pintor: dibuja todo en el canvas, incluidas las skins
-│   └── ui.js         La página alrededor: marcador, menú, skins, tema, controles táctiles
+│   ├── ui.js         La página alrededor: marcador, pantallas del menú, opciones, skins, controles táctiles
+│   ├── i18n.js       Textos en español e inglés (t('clave'))
+│   └── records.js    Récords por estilo y modo, y última partida
 ├── assets/           3 sonidos (comer, morir, victoria)
 └── docs/screenshots/ Capturas del README
 ```
@@ -35,13 +37,21 @@ index.html ──carga──> game.js ──usa──> config.js (datos)
 3. **Tablero:** el `<canvas>` y encima el **menú (overlay)**.
 4. **Flechas táctiles**, que solo aparecen en móvil.
 
-## El menú actual
+## El menú
 
-Ahora hay **un único menú** que se reutiliza: un overlay con una tarjeta que contiene título, texto, selector de skins de Pac-Man, selector de skins de fantasmas y un botón.
+El overlay es una tarjeta con varias **pantallas** (`<section data-screen="...">`); solo una se ve a la vez. `ui.showScreen(nombre)` cambia de una a otra y Escape o "Atrás" vuelven a la anterior.
 
-- El título, el texto y el botón **cambian** según el momento (inicio, pausa, game over) con `ui.showOverlay({ title, text, button, lose })`.
-- El botón principal hace una cosa u otra: si el juego está pausado, reanuda; si no, empieza una partida.
-- **No hay** menú principal con varias pantallas ni selector de modos. Esa parte está por construir.
+```
+menu ─ Jugar ──> style ──> mode ──> ¡partida!
+  │                          (Estilo)   (Modo)
+  └─ Opciones ──> options ──> skins
+pause / over  (pantalla "message": Seguir o Reintentar, y Menú)
+```
+
+- **Estilos y modos** se definen en `config.js` (`STYLES`, `MODES`). Los que tienen `available: false` salen como "Próximamente". Para activar uno basta con ponerlo a `true` y programar su regla.
+- **Opciones:** sonido (volumen y silencio), idioma, tema (sistema, claro, oscuro), efectos (completos o reducidos) y pantalla completa. Se guardan al momento.
+- **Textos:** todo lo que se lee está en `i18n.js`. El HTML usa `data-i18n="clave"` y el JS usa `t('clave', { valores })`.
+- **"Menú" a mitad de partida** abandona la partida (`game.toMenu()`).
 
 ## El juego (js/game.js)
 
@@ -78,9 +88,12 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 
 | Clave | Qué guarda |
 |---|---|
-| `pacman-best-score` | Récord |
+| `pacman-best-scores` | Récord por estilo y modo (`pacman-best-score`, el antiguo, se migra a HD · Clásico) |
+| `pacman-last-run` | Último estilo y modo jugados |
 | `pacman-skins` | Skin elegida de Pac-Man y de fantasmas |
-| `pacman-theme` | Tema claro u oscuro |
+| `pacman-options` | Volumen, silencio y efectos |
+| `pacman-lang` | Idioma |
+| `pacman-theme` | Tema claro u oscuro (si no existe, el del sistema) |
 
 ## Dónde tocar según lo que se quiera añadir
 

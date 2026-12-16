@@ -16,20 +16,22 @@ import {
     HOUSE_CENTER,
     HOUSE_EXIT,
     MAZE,
+    MODES,
     MODE_SCHEDULE,
     PELLET_POINTS,
     PLAYER_START,
     READY_MS,
     ROWS,
-    START_LIVES,
     TILE,
     TUNNEL_ROW,
     levelSettings,
 } from './config.js';
+import { t } from './i18n.js';
+import { getBest, getLastRun, setBest, setLastRun } from './records.js';
 import * as view from './render.js';
 import { ui } from './ui.js';
 
-const BEST_SCORE_KEY = 'pacman-best-score';
+const DEFAULT_RUN = { style: 'hd', mode: 'classic' };
 const CATCH_DISTANCE = 0.55;
 const TURN_MEMORY_SECONDS = 0.7;
 const MAX_FRAME_SECONDS = 0.05;
@@ -101,13 +103,13 @@ function moveEntity(entity, distance, decide, onArrive) {
 // --- Sound ---------------------------------------------------------------------
 
 const sounds = Object.fromEntries(Object.entries(SOUND_FILES).map(([name, file]) => [name, new Audio(file)]));
-let muted = false;
 
 function play(name) {
-    if (muted) {
+    if (ui.options.muted) {
         return;
     }
     const sound = sounds[name];
+    sound.volume = ui.options.volume;
     sound.currentTime = 0;
     sound.play().catch(() => {});
 }
@@ -122,7 +124,8 @@ class Game {
         canvas.height = ROWS * TILE;
 
         this.theme = view.readTheme();
-        this.best = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
+        this.run = getLastRun() ?? DEFAULT_RUN;
+        this.best = getBest(this.run.style, this.run.mode);
         this.time = 0;
         this.status = 'idle';
         this.paused = false;
@@ -138,7 +141,7 @@ class Game {
     newGame() {
         this.level = 1;
         this.score = 0;
-        this.lives = START_LIVES;
+        this.lives = MODES[this.run.mode].lives;
         this.startLevel();
     }
 
@@ -184,9 +187,22 @@ class Game {
         this.status = 'ready';
     }
 
-    start() {
+    // Starts a game with the chosen style and mode (or repeats the last one).
+    start(run = this.run) {
+        this.run = run;
+        this.best = getBest(run.style, run.mode);
+        setLastRun(run);
+        this.paused = false;
         this.newGame();
         ui.hideOverlay();
+    }
+
+    // Gives up the current game and goes back to the main menu.
+    toMenu() {
+        this.paused = false;
+        this.newGame();
+        this.status = 'idle';
+        ui.showScreen('menu');
     }
 
     refreshHud() {
@@ -219,7 +235,7 @@ class Game {
         }
         this.paused = !this.paused;
         if (this.paused) {
-            ui.showOverlay({ title: 'Pausa', text: 'Tómate un respiro.', button: 'Seguir' });
+            ui.showMessage({ title: t('pause.title'), text: t('pause.text'), primary: t('pause.resume'), action: 'resume' });
         } else {
             ui.hideOverlay();
         }
@@ -555,7 +571,7 @@ class Game {
         ui.setScore(this.score);
         if (this.score > this.best) {
             this.best = this.score;
-            localStorage.setItem(BEST_SCORE_KEY, this.best);
+            setBest(this.run.style, this.run.mode, this.best);
             ui.setBest(this.best);
         }
     }
@@ -576,10 +592,11 @@ class Game {
             return;
         }
         this.status = 'over';
-        ui.showOverlay({
-            title: 'Fin del juego',
-            text: `Has llegado al nivel ${this.level} con ${this.score} puntos.`,
-            button: 'Reintentar',
+        ui.showMessage({
+            title: t('over.title'),
+            text: t('over.text', { level: this.level, score: this.score }),
+            primary: t('over.retry'),
+            action: 'restart',
             lose: true,
         });
     }
@@ -594,6 +611,9 @@ class Game {
     // --- Effects -------------------------------------------------------------------
 
     burst(col, row, color) {
+        if (ui.options.effects === 'reduced') {
+            return;
+        }
         for (let i = 0; i < 14; i++) {
             const angle = (i / 14) * Math.PI * 2;
             const speed = 90 + Math.random() * 90;
@@ -639,9 +659,9 @@ class Game {
         view.drawFloatingTexts(ctx, theme, this.floatingTexts);
 
         if (this.status === 'ready') {
-            view.drawBanner(ctx, theme, '¡Listo!');
+            view.drawBanner(ctx, theme, t('banner.ready'));
         } else if (isClearing) {
-            view.drawBanner(ctx, theme, `¡Nivel ${this.level + 1}!`);
+            view.drawBanner(ctx, theme, t('banner.level', { n: this.level + 1 }));
         }
     }
 }
@@ -661,18 +681,14 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-ui.onPrimaryAction(() => {
-    if (game.paused) {
-        game.togglePause();
-    } else {
-        game.start();
-    }
+ui.init({
+    start: (run) => game.start(run),
+    resume: () => game.togglePause(),
+    restart: () => game.start(),
+    toMenu: () => game.toMenu(),
+    themeChanged: () => game.refreshTheme(),
 });
 ui.onSteer((direction) => game.steer(direction));
-ui.onMuteToggle((isMuted) => {
-    muted = isMuted;
-});
-ui.onThemeChange(() => game.refreshTheme());
 
 const KEY_DIRECTIONS = {
     ArrowLeft: 'left',

@@ -1,15 +1,29 @@
-// The page around the canvas: HUD, overlays, skin picker, theme and touch controls.
+// The page around the canvas: HUD, menu screens, options, skin picker and touch controls.
 
+import { MODES, STYLES } from './config.js';
+import { applyTranslations, getLang, setLang, t } from './i18n.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhost, paintPacman, readTheme } from './render.js';
+import { getBest, getLastRun } from './records.js';
 
 const SKINS_KEY = 'pacman-skins';
 const THEME_KEY = 'pacman-theme';
+const OPTIONS_KEY = 'pacman-options';
 const SWIPE_MIN_DISTANCE = 30;
 const PREVIEW_SIZE = 96;
 // Previews use a different ghost colour per skin, so the options also show the palette.
 const PREVIEW_GHOST_IDS = ['chaser', 'ambusher', 'flanker', 'wanderer', 'chaser'];
 
+// Where Escape or "Back" leads from each screen.
+const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', skins: 'options' };
+
 const element = (id) => document.getElementById(id);
+
+// What the game does when the player presses a menu button. The game fills these in with `ui.init`.
+const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {} };
+
+let currentScreen = 'menu';
+let pendingStyle = 'hd';
+let messageAction = 'resume';
 
 function loadSkins() {
     try {
@@ -23,8 +37,25 @@ function loadSkins() {
     }
 }
 
+function loadOptions() {
+    const defaults = { volume: 0.8, muted: false, effects: 'full' };
+    try {
+        const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY));
+        return {
+            volume: typeof saved?.volume === 'number' ? Math.min(Math.max(saved.volume, 0), 1) : defaults.volume,
+            muted: saved?.muted === true,
+            effects: saved?.effects === 'reduced' ? 'reduced' : defaults.effects,
+        };
+    } catch {
+        return defaults;
+    }
+}
+
+const saveOptions = () => localStorage.setItem(OPTIONS_KEY, JSON.stringify(ui.options));
+
 export const ui = {
     skins: loadSkins(),
+    options: loadOptions(),
 
     // --- HUD ---------------------------------------------------------------------
 
@@ -42,60 +73,6 @@ export const ui = {
 
     setLives(count) {
         element('lives').innerHTML = '<span class="life"></span>'.repeat(Math.max(count, 0));
-    },
-
-    // --- Overlay -------------------------------------------------------------------
-
-    showOverlay({ title, text, button, lose = false }) {
-        element('overlay-title').textContent = title;
-        element('overlay-title').classList.toggle('overlay__title--lose', lose);
-        element('overlay-text').textContent = text;
-        element('overlay-button').textContent = button;
-        element('overlay').classList.remove('overlay--hidden');
-        element('overlay-button').focus();
-    },
-
-    hideOverlay() {
-        element('overlay').classList.add('overlay--hidden');
-    },
-
-    onPrimaryAction(callback) {
-        element('overlay-button').addEventListener('click', callback);
-    },
-
-    // --- Sound and theme -----------------------------------------------------------
-
-    onMuteToggle(callback) {
-        let muted = false;
-        element('mute').addEventListener('click', () => {
-            muted = !muted;
-            element('mute').textContent = muted ? 'Sonido: no' : 'Sonido: sí';
-            callback(muted);
-        });
-    },
-
-    onThemeChange(callback) {
-        const saved = localStorage.getItem(THEME_KEY);
-        if (saved) {
-            document.documentElement.dataset.theme = saved;
-        }
-
-        const refresh = () => {
-            callback();
-            renderPreviews();
-        };
-
-        element('theme').addEventListener('click', () => {
-            const isDark = getComputedStyle(document.documentElement).getPropertyValue('--is-dark').trim() === '1';
-            const next = isDark ? 'light' : 'dark';
-            document.documentElement.dataset.theme = next;
-            localStorage.setItem(THEME_KEY, next);
-            refresh();
-        });
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refresh);
-
-        buildSkinPicker();
-        refresh();
     },
 
     // --- Touch controls: on-screen arrows and swipes on the board --------------------
@@ -123,7 +100,217 @@ export const ui = {
             }
         });
     },
+
+    // --- Screens -------------------------------------------------------------------
+
+    showScreen(name) {
+        currentScreen = name;
+        document.querySelectorAll('[data-screen]').forEach((screen) => {
+            screen.hidden = screen.dataset.screen !== name;
+        });
+        renderScreen(name);
+        element('overlay').classList.remove('overlay--hidden');
+        document.querySelector(`[data-screen="${name}"] button:not([hidden]):not(:disabled)`)?.focus();
+    },
+
+    // Pause and game over share one screen: a title, a sentence, a main button and a way back to the menu.
+    showMessage({ title, text, primary, action, lose = false }) {
+        element('message-title').textContent = title;
+        element('message-title').classList.toggle('overlay__title--lose', lose);
+        element('message-text').textContent = text;
+        element('message-primary').textContent = primary;
+        messageAction = action;
+        ui.showScreen('message');
+    },
+
+    hideOverlay() {
+        element('overlay').classList.add('overlay--hidden');
+    },
+
+    // --- Start-up --------------------------------------------------------------------
+
+    init(handlers) {
+        Object.assign(actions, handlers);
+
+        if (savedTheme() !== 'system') {
+            document.documentElement.dataset.theme = savedTheme();
+        }
+
+        bindMenu();
+        bindOptions();
+        buildSkinPicker();
+        applyTranslations();
+        renderPreviews();
+        ui.showScreen('menu');
+    },
 };
+
+// --- Screen contents ---------------------------------------------------------------
+
+function renderScreen(name) {
+    if (name === 'menu') {
+        renderLastRun();
+    } else if (name === 'style') {
+        renderChoices('style-choices', Object.values(STYLES), 'style', (item) => ({
+            meta: '',
+            onPick: () => {
+                pendingStyle = item.id;
+                ui.showScreen('mode');
+            },
+        }));
+    } else if (name === 'mode') {
+        renderChoices('mode-choices', Object.values(MODES), 'mode', (item) => ({
+            meta: t('record', { n: getBest(pendingStyle, item.id) }),
+            onPick: () => actions.start({ style: pendingStyle, mode: item.id }),
+        }));
+    } else if (name === 'skins') {
+        renderPreviews();
+    } else if (name === 'options') {
+        syncOptions();
+    }
+}
+
+// One card per style or mode. Cards that are not playable yet show "coming soon" and cannot be pressed.
+function renderChoices(containerId, items, kind, describe) {
+    const container = element(containerId);
+    container.innerHTML = '';
+
+    items.forEach((item) => {
+        const { meta, onPick } = describe(item);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'choice';
+        card.disabled = !item.available;
+        card.innerHTML = `
+            <span class="choice__name">${t(`${kind}.${item.id}.name`)}</span>
+            <span class="choice__desc">${t(`${kind}.${item.id}.desc`)}</span>
+            <span class="choice__meta">${item.available ? meta : t('soon')}</span>`;
+        card.addEventListener('click', onPick);
+        container.appendChild(card);
+    });
+}
+
+function renderLastRun() {
+    const lastRun = getLastRun();
+    const button = element('menu-last');
+    button.hidden = lastRun === null;
+    if (lastRun) {
+        button.textContent = t('menu.last', {
+            style: t(`style.${lastRun.style}.name`),
+            mode: t(`mode.${lastRun.mode}.name`),
+            best: getBest(lastRun.style, lastRun.mode),
+        });
+    }
+}
+
+// --- Buttons -----------------------------------------------------------------------
+
+function bindMenu() {
+    element('menu-play').addEventListener('click', () => ui.showScreen('style'));
+    element('menu-options').addEventListener('click', () => ui.showScreen('options'));
+    element('menu-last').addEventListener('click', () => actions.start(getLastRun()));
+    element('open-skins').addEventListener('click', () => ui.showScreen('skins'));
+    element('message-primary').addEventListener('click', () => actions[messageAction]());
+    element('message-menu').addEventListener('click', () => actions.toMenu());
+
+    document.querySelectorAll('[data-back]').forEach((button) => {
+        button.addEventListener('click', () => ui.showScreen(PARENT_SCREEN[currentScreen]));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        const isOverlayOpen = !element('overlay').classList.contains('overlay--hidden');
+        if (event.code === 'Escape' && isOverlayOpen && PARENT_SCREEN[currentScreen]) {
+            ui.showScreen(PARENT_SCREEN[currentScreen]);
+        }
+    });
+}
+
+// A row of buttons where exactly one is selected, e.g. Light / Dark.
+function bindSegmented(name, onPick) {
+    const group = document.querySelector(`[data-option="${name}"]`);
+    group.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button) {
+            onPick(button.dataset.value);
+            syncOptions();
+        }
+    });
+}
+
+function markSelected(name, value) {
+    document.querySelectorAll(`[data-option="${name}"] button`).forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.value === value));
+    });
+}
+
+function savedTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'system';
+}
+
+function applyTheme(value) {
+    if (value === 'system') {
+        localStorage.removeItem(THEME_KEY);
+        delete document.documentElement.dataset.theme;
+    } else {
+        localStorage.setItem(THEME_KEY, value);
+        document.documentElement.dataset.theme = value;
+    }
+    actions.themeChanged();
+    renderPreviews();
+}
+
+function bindOptions() {
+    const volume = element('volume');
+    volume.addEventListener('input', () => {
+        ui.options.volume = Number(volume.value) / 100;
+        saveOptions();
+    });
+
+    element('mute').addEventListener('click', () => {
+        ui.options.muted = !ui.options.muted;
+        saveOptions();
+        syncOptions();
+    });
+
+    bindSegmented('lang', (value) => {
+        setLang(value);
+        applyTranslations();
+        buildSkinPicker();
+        renderPreviews();
+        renderScreen(currentScreen);
+    });
+    bindSegmented('theme', applyTheme);
+    bindSegmented('effects', (value) => {
+        ui.options.effects = value;
+        saveOptions();
+    });
+
+    const fullscreenRow = element('fullscreen-row');
+    fullscreenRow.hidden = !document.fullscreenEnabled;
+    element('fullscreen').addEventListener('click', () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+    });
+    document.addEventListener('fullscreenchange', syncOptions);
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        actions.themeChanged();
+        renderPreviews();
+    });
+}
+
+// Makes the options screen show what is currently saved.
+function syncOptions() {
+    element('volume').value = Math.round(ui.options.volume * 100);
+    element('mute').setAttribute('aria-pressed', String(ui.options.muted));
+    markSelected('lang', getLang());
+    markSelected('theme', savedTheme());
+    markSelected('effects', ui.options.effects);
+    element('fullscreen').textContent = t(document.fullscreenElement ? 'fullscreen.exit' : 'fullscreen.enter');
+}
 
 // --- Skin picker -------------------------------------------------------------------
 
@@ -136,7 +323,7 @@ function fillPicker(containerId, kind, skins) {
     const container = element(containerId);
     container.innerHTML = '';
 
-    Object.entries(skins).forEach(([key, skin], index) => {
+    Object.keys(skins).forEach((key, index) => {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'skin';
@@ -144,7 +331,7 @@ function fillPicker(containerId, kind, skins) {
         button.dataset.skin = key;
         button.dataset.index = index;
         button.setAttribute('aria-pressed', String(ui.skins[kind] === key));
-        button.innerHTML = `<canvas width="${PREVIEW_SIZE}" height="${PREVIEW_SIZE}"></canvas><span>${skin.label}</span>`;
+        button.innerHTML = `<canvas width="${PREVIEW_SIZE}" height="${PREVIEW_SIZE}"></canvas><span>${t(`skin.${kind}.${key}`)}</span>`;
 
         button.addEventListener('click', () => {
             ui.skins[kind] = key;

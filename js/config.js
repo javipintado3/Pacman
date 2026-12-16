@@ -56,7 +56,20 @@ export const DIRS = {
 // Order matters: when two moves are equally good, ghosts prefer up, left, down, right.
 export const DIR_LIST = [DIRS.up, DIRS.left, DIRS.down, DIRS.right];
 
-export const START_LIVES = 3;
+// Looks and rules the player picks before a game. Only the available ones can be played for now;
+// the names and descriptions live in i18n.js (style.<id>.name, mode.<id>.desc...).
+export const STYLES = {
+    hd: { id: 'hd', available: true },
+    bits: { id: 'bits', available: false },
+};
+
+export const MODES = {
+    classic: { id: 'classic', available: true, lives: 3 },
+    timed: { id: 'timed', available: false, lives: 3 },
+    single: { id: 'single', available: false, lives: 1 },
+    relaxed: { id: 'relaxed', available: false, lives: 5 },
+};
+
 export const DOT_POINTS = 10;
 export const PELLET_POINTS = 50;
 export const GHOST_POINTS = [200, 400, 800, 1600];

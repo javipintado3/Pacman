@@ -149,14 +149,10 @@ export function drawDots(ctx, theme, dots, time) {
 // Every skin paints inside the Pac-Man wedge (already clipped), so the mouth always shows.
 
 export const PACMAN_SKINS = {
-    classic: {
-        label: 'Clásico',
-        fill: (theme) => theme.pacman,
+    classic: {        fill: (theme) => theme.pacman,
         decorate: () => {},
     },
-    cheese: {
-        label: 'Queso',
-        fill: () => '#ffd45c',
+    cheese: {        fill: () => '#ffd45c',
         decorate: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#f2b73a';
             for (const [x, y, size] of [[-0.35, -0.3, 0.16], [0.3, 0.3, 0.19], [0.38, -0.42, 0.11], [-0.42, 0.4, 0.13], [0, 0.05, 0.09]]) {
@@ -166,9 +162,7 @@ export const PACMAN_SKINS = {
             }
         },
     },
-    cookie: {
-        label: 'Galleta',
-        fill: () => '#e0a96d',
+    cookie: {        fill: () => '#e0a96d',
         decorate: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#5d3b2a';
             for (const [x, y, angle] of [[-0.4, -0.25, 0.4], [0.3, -0.45, -0.3], [0.35, 0.3, 0.9], [-0.3, 0.42, -0.6], [0.0, 0.05, 0.2]]) {
@@ -178,9 +172,7 @@ export const PACMAN_SKINS = {
             }
         },
     },
-    watermelon: {
-        label: 'Sandía',
-        fill: () => '#ff6f7d',
+    watermelon: {        fill: () => '#ff6f7d',
         decorate: (ctx, cx, cy, r) => {
             ctx.strokeStyle = '#5cc98a';
             ctx.lineWidth = r * 0.2;
@@ -195,9 +187,7 @@ export const PACMAN_SKINS = {
             }
         },
     },
-    moon: {
-        label: 'Luna',
-        fill: () => '#e8ebf7',
+    moon: {        fill: () => '#e8ebf7',
         decorate: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#ccd2ea';
             for (const [x, y, size] of [[-0.35, -0.3, 0.2], [0.35, 0.25, 0.15], [0.1, -0.5, 0.1], [-0.25, 0.4, 0.12]]) {
@@ -290,15 +280,11 @@ function roundEyes(ctx, theme, cx, cy, radius, dir) {
 }
 
 export const GHOST_SKINS = {
-    classic: {
-        label: 'Clásico',
-        body: wavyBody,
+    classic: {        body: wavyBody,
         eyes: roundEyes,
         extras: () => {},
     },
-    cat: {
-        label: 'Gatito',
-        behind: (ctx, cx, cy, r, color) => {
+    cat: {        behind: (ctx, cx, cy, r, color) => {
             ctx.fillStyle = color;
             ctx.strokeStyle = color;
             ctx.lineWidth = 5;
@@ -337,9 +323,7 @@ export const GHOST_SKINS = {
             ctx.stroke();
         },
     },
-    bubble: {
-        label: 'Burbuja',
-        body: (ctx, cx, cy, r) => {
+    bubble: {        body: (ctx, cx, cy, r) => {
             ctx.globalAlpha = 0.88;
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, FULL_CIRCLE);
@@ -354,9 +338,7 @@ export const GHOST_SKINS = {
             ctx.fill();
         },
     },
-    robot: {
-        label: 'Robot',
-        behind: (ctx, cx, cy, r, color) => {
+    robot: {        behind: (ctx, cx, cy, r, color) => {
             ctx.strokeStyle = color;
             ctx.lineWidth = 3;
             ctx.lineCap = 'round';
@@ -396,9 +378,7 @@ export const GHOST_SKINS = {
             ctx.stroke();
         },
     },
-    pumpkin: {
-        label: 'Calabaza',
-        behind: (ctx, cx, cy, r) => {
+    pumpkin: {        behind: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#5cc98a';
             roundedRect(ctx, cx - r * 0.1, cy - r * 1.18, r * 0.2, r * 0.3, 3);
             ctx.fill();
