@@ -1,4 +1,4 @@
-# Arquitectura del juego (v3)
+# Arquitectura del juego (v2)
 
 Este documento explica cómo está construido el juego, para saber dónde tocar al añadir cosas nuevas (menús, modos de juego, skins, niveles...).
 
