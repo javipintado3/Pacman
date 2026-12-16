@@ -336,6 +336,10 @@ body {
     color: var(--text);
 }
 
+:root[data-arrows="off"] .dpad {
+    display: none !important;
+}
+
 /* Touch controls: only on devices without a mouse */
 
 .dpad {

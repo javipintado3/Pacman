@@ -109,10 +109,37 @@
                             </div>
                         </div>
 
+                        <div class="option">
+                            <span class="option__label" data-i18n="options.arrows"></span>
+                            <div class="segmented" data-option="arrows">
+                                <button class="segmented__button" type="button" data-value="on" data-i18n="toggle.on"></button>
+                                <button class="segmented__button" type="button" data-value="off" data-i18n="toggle.off"></button>
+                            </div>
+                        </div>
+
+                        <div class="option">
+                            <span class="option__label" data-i18n="options.swipe"></span>
+                            <div class="segmented" data-option="swipe">
+                                <button class="segmented__button" type="button" data-value="low" data-i18n="swipe.low"></button>
+                                <button class="segmented__button" type="button" data-value="normal" data-i18n="swipe.normal"></button>
+                                <button class="segmented__button" type="button" data-value="high" data-i18n="swipe.high"></button>
+                            </div>
+                        </div>
+
+                        <div class="option" id="vibration-row">
+                            <span class="option__label" data-i18n="options.vibration"></span>
+                            <div class="segmented" data-option="vibration">
+                                <button class="segmented__button" type="button" data-value="on" data-i18n="toggle.on"></button>
+                                <button class="segmented__button" type="button" data-value="off" data-i18n="toggle.off"></button>
+                            </div>
+                        </div>
+
                         <div class="option" id="fullscreen-row">
                             <span class="option__label" data-i18n="options.fullscreen"></span>
                             <button class="segmented__button" id="fullscreen" type="button"></button>
                         </div>
+
+                        <button class="button button--soft" id="reset-progress" type="button"></button>
 
                         <button class="button button--soft" data-back type="button" data-i18n="back"></button>
                     </section>
