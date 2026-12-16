@@ -66,6 +66,26 @@ export const STYLES = {
 
 // Rules that change with the mode. `timer` (seconds) is only used by the time-attack mode;
 // `countsForUnlocks: false` means the levels reached there do not unlock anything.
+// What it takes to unlock each skin: reach `level` (in any mode, or only in `mode` when given).
+// `needsAll`: every other skin of the same kind must be unlocked first.
+export const SKIN_UNLOCKS = {
+    pacman: {
+        classic: { level: 1 },
+        cheese: { level: 1 },
+        cookie: { level: 3 },
+        watermelon: { level: 5 },
+        moon: { level: 8 },
+        modern: { level: 12, mode: 'classic', needsAll: true },
+    },
+    ghost: {
+        classic: { level: 1 },
+        cat: { level: 1 },
+        bubble: { level: 3 },
+        robot: { level: 6 },
+        pumpkin: { level: 9 },
+    },
+};
+
 export const MODES = {
     classic: { id: 'classic', available: true, lives: 3, ghostSpeedScale: 1, scoreScale: 1 },
     timed: {

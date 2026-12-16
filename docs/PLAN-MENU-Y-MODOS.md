@@ -174,7 +174,7 @@ Cada una se prueba jugando antes de empezar la siguiente.
 |---|---|---|---|
 | 1 | Menú y opciones (**hecha**) | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
 | 2 | Modos y fantasmas (**hecha**) | 4 modos, niveles con fantasmas nuevos | Medio (equilibrio) |
-| 3 | Skins | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
+| 3 | Skins (**candados, píxeles y Moderno hechos**; faltan las tarjetas animadas, issue #4) | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
 | 4 | Estilo Bits y mapa | Sprites de píxeles, segundo mapa validado, resolución | **Alto** |
 
 ### Decisión F: ¿y el orden?
@@ -244,14 +244,18 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | Permiso de Javier para ir subiendo, mergeando y creando issues en el repo sin pedirlo cada vez. |
 | 2026-12-16 | Entrega 2 hecha: modos **Contrarreloj** (90 s, +4 s por fantasma, +20 s por nivel, con reloj en el marcador), **Una vida** (1 vida, fantasmas +10 %, puntos ×2) y **Relajado** (5 vidas, fantasmas −20 %, sus niveles no cuentan para desbloquear). |
 | 2026-12-16 | Fantasmas por nivel: 2 al principio (Persigue, Embosca), Flanquea desde el nivel 3, Deambula 4, **Rabioso** 6 (hasta +40 % de velocidad al quedar pocos puntos y no descansa nunca), **Espejo** 8 (va a la casilla opuesta a Pac-Man) e **Inmune** 10 (las bolas de poder no lo asustan). En niveles altos salen antes de la casa. |
+| 2026-12-16 | **Skins en los dos estilos** (decisión de Javier): cada skin tiene versión vectorial para HD y de píxeles para Bits, y se ve la misma en la partida y en las vistas previas. |
+| 2026-12-16 | **Candados de skins** por nivel más alto alcanzado: Pac-Man Clásico y Queso abiertas, Galleta 3, Sandía 5, Luna 8, **Moderno** nivel 12 en Clásico con todas las demás; fantasmas Clásico y Gatito abiertos, Burbuja 3, Robot 6, Calabaza 9. Aviso al desbloquear. El modo Relajado no desbloquea. |
+| 2026-12-16 | **Nueva petición:** mapa propio para HD y más mapas según el modo (issue #13). Requiere refactorizar el laberinto, hoy fijo; es la entrega 4 junto con el mapa 28×31 de Bits (#6). |
 
 ### Pendiente de decidir
 
 - La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.
-- Las skins no aplican en Bits todavía (issue #3); falta decidir si en Bits habrá skins de píxeles.
+- Los umbrales de nivel de las skins son una primera suposición.
+- La escena del menú podría usar las skins elegidas (ahora usa las clásicas).
 - El nivel 3 para desbloquear HD es una primera suposición.
 - **Equilibrio** (solo se juzga jugando): velocidades de los modos, el +40 % del Rabioso y los niveles en los que entra cada fantasma. Todo está en `js/config.js` (`MODES`, `GHOST_TYPES`, `GHOST_RELEASE_MS`).
 
 ### Issues en GitHub
 
-Cada trozo tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 pantallas en aspecto arcade (cerrada), #8 opciones extra, #9 pruebas a mano.
+Cada trozo tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado (cerrada), #12 skins de píxeles (cerrada), #13 mapa propio para HD y más mapas por modo, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 pantallas en aspecto arcade (cerrada), #8 opciones extra, #9 pruebas a mano.
