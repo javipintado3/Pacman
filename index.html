@@ -3,51 +3,149 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>PAC-MAN</title>
+    <title>Pac-Man</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Press+Start+2P&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
 </head>
 <body>
     <main class="app">
-        <header class="hud">
-            <div class="hud__item">
-                <span class="hud__label">PUNTOS</span>
-                <span class="hud__value" id="score">0</span>
-            </div>
-            <h1 class="title">PAC-MAN</h1>
-            <div class="hud__item hud__item--right">
-                <span class="hud__label">RÉCORD</span>
-                <span class="hud__value" id="best">0</span>
-            </div>
+        <header class="topbar">
+            <h1 class="brand">Pac-Man</h1>
         </header>
 
-        <div class="hud hud--sub">
-            <div class="lives" id="lives" aria-label="Vidas"></div>
-            <button class="icon-button" id="mute" type="button" aria-label="Silenciar">🔊</button>
-        </div>
-
-        <section class="board" id="board">
-            <div id="game"></div>
-
-            <div class="overlay" id="overlay">
-                <h2 class="overlay__title" id="overlay-title">PAC-MAN</h2>
-                <p class="overlay__text" id="overlay-text">Come todos los puntos y esquiva a los fantasmas.</p>
-                <button class="button" id="overlay-button" type="button">JUGAR</button>
-                <p class="overlay__hint">Flechas o WASD · en el móvil, desliza el dedo</p>
+        <section class="stats">
+            <div class="stat">
+                <span class="stat__label" data-i18n="hud.score"></span>
+                <span class="stat__value" id="score">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat__label" data-i18n="hud.best"></span>
+                <span class="stat__value" id="best">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat__label" data-i18n="hud.level"></span>
+                <span class="stat__value" id="level">1</span>
+            </div>
+            <div class="stat stat--lives">
+                <span class="stat__label" data-i18n="hud.lives"></span>
+                <div class="lives" id="lives"></div>
             </div>
         </section>
 
-        <nav class="dpad" aria-label="Controles táctiles">
-            <button class="dpad__button dpad__button--up" data-direction="up" type="button" aria-label="Arriba">▲</button>
-            <button class="dpad__button dpad__button--left" data-direction="left" type="button" aria-label="Izquierda">◀</button>
-            <button class="dpad__button dpad__button--right" data-direction="right" type="button" aria-label="Derecha">▶</button>
-            <button class="dpad__button dpad__button--down" data-direction="down" type="button" aria-label="Abajo">▼</button>
+        <section class="board" id="board">
+            <canvas id="canvas" data-i18n-aria="hud.board"></canvas>
+
+            <div class="overlay" id="overlay">
+                <div class="card">
+                    <!-- Main menu -->
+                    <section class="screen" data-screen="menu">
+                        <h2 class="overlay__title overlay__title--menu">Pac-Man</h2>
+                        <p class="overlay__text" data-i18n="menu.tagline"></p>
+                        <canvas class="menu-scene" id="menu-scene" aria-hidden="true"></canvas>
+                        <button class="button button--retro button--retro-main" id="menu-play" type="button" data-i18n="menu.play"></button>
+                        <button class="button button--retro" id="menu-options" type="button" data-i18n="menu.options"></button>
+                        <button class="last-run" id="menu-last" type="button" hidden></button>
+                        <p class="overlay__hint overlay__hint--retro" data-i18n="menu.hint"></p>
+                    </section>
+
+                    <!-- Play, step 1: style -->
+                    <section class="screen" data-screen="style" hidden>
+                        <h2 class="screen__title" data-i18n="play.styleTitle"></h2>
+                        <div class="choices" id="style-choices"></div>
+                        <button class="button button--soft" data-back type="button" data-i18n="back"></button>
+                    </section>
+
+                    <!-- Play, step 2: mode -->
+                    <section class="screen" data-screen="mode" hidden>
+                        <h2 class="screen__title" data-i18n="play.modeTitle"></h2>
+                        <div class="choices" id="mode-choices"></div>
+                        <button class="button button--soft" data-back type="button" data-i18n="back"></button>
+                    </section>
+
+                    <!-- Options -->
+                    <section class="screen" data-screen="options" hidden>
+                        <h2 class="screen__title" data-i18n="options.title"></h2>
+
+                        <button class="button button--soft" id="open-skins" type="button" data-i18n="options.skins"></button>
+
+                        <div class="option">
+                            <span class="option__label" data-i18n="options.sound"></span>
+                            <div class="sound">
+                                <input id="volume" type="range" min="0" max="100" step="5" data-i18n-aria="options.sound" />
+                                <button class="segmented__button" id="mute" type="button" aria-pressed="false" data-i18n="options.mute"></button>
+                            </div>
+                        </div>
+
+                        <div class="option">
+                            <span class="option__label" data-i18n="options.language"></span>
+                            <div class="segmented" data-option="lang">
+                                <button class="segmented__button" type="button" data-value="es">Español</button>
+                                <button class="segmented__button" type="button" data-value="en">English</button>
+                            </div>
+                        </div>
+
+                        <div class="option" id="theme-row">
+                            <span class="option__label" data-i18n="options.theme"></span>
+                            <div class="segmented" data-option="theme">
+                                <button class="segmented__button" type="button" data-value="system" data-i18n="theme.system"></button>
+                                <button class="segmented__button" type="button" data-value="light" data-i18n="theme.light"></button>
+                                <button class="segmented__button" type="button" data-value="dark" data-i18n="theme.dark"></button>
+                            </div>
+                        </div>
+
+                        <div class="option">
+                            <span class="option__label" data-i18n="options.effects"></span>
+                            <div class="segmented" data-option="effects">
+                                <button class="segmented__button" type="button" data-value="full" data-i18n="effects.full"></button>
+                                <button class="segmented__button" type="button" data-value="reduced" data-i18n="effects.reduced"></button>
+                            </div>
+                        </div>
+
+                        <div class="option" id="fullscreen-row">
+                            <span class="option__label" data-i18n="options.fullscreen"></span>
+                            <button class="segmented__button" id="fullscreen" type="button"></button>
+                        </div>
+
+                        <button class="button button--soft" data-back type="button" data-i18n="back"></button>
+                    </section>
+
+                    <!-- Skins -->
+                    <section class="screen" data-screen="skins" hidden>
+                        <h2 class="screen__title" data-i18n="skins.title"></h2>
+                        <div class="picker">
+                            <span class="picker__label" data-i18n="skins.pacman"></span>
+                            <div class="picker__options" id="pacman-skins"></div>
+                        </div>
+                        <div class="picker">
+                            <span class="picker__label" data-i18n="skins.ghosts"></span>
+                            <div class="picker__options" id="ghost-skins"></div>
+                        </div>
+                        <button class="button button--soft" data-back type="button" data-i18n="back"></button>
+                    </section>
+
+                    <!-- Pause and game over -->
+                    <section class="screen" data-screen="message" hidden>
+                        <h2 class="overlay__title" id="message-title"></h2>
+                        <p class="overlay__text" id="message-text"></p>
+                        <button class="button" id="message-primary" type="button"></button>
+                        <button class="button button--soft" id="message-menu" type="button" data-i18n="message.menu"></button>
+                    </section>
+                </div>
+            </div>
+        </section>
+
+        <div class="toast" id="toast" role="status" hidden></div>
+
+        <nav class="dpad" data-i18n-aria="hud.touch">
+            <button class="dpad__button dpad__button--up" data-direction="up" type="button" data-i18n-aria="dir.up">▲</button>
+            <button class="dpad__button dpad__button--left" data-direction="left" type="button" data-i18n-aria="dir.left">◀</button>
+            <button class="dpad__button dpad__button--right" data-direction="right" type="button" data-i18n-aria="dir.right">▶</button>
+            <button class="dpad__button dpad__button--down" data-direction="down" type="button" data-i18n-aria="dir.down">▼</button>
         </nav>
     </main>
 
-    <script src="phaser.js"></script>
-    <script src="game.js"></script>
+    <script type="module" src="js/game.js"></script>
 </body>
 </html>

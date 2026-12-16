@@ -1,0 +1,250 @@
+# Plan v2: menú, estilos Bits/HD, modos y opciones
+
+Documento de decisión. **Documento vivo:** se actualiza según se decide y se construye (ver el apartado 12). Cada apartado acaba con una recomendación y, donde hace falta, una pregunta abierta. Cuando se decida, este documento pasa a ser la especificación.
+
+Objetivo: que el juego dé ganas de volver a jugar. Palancas: **dos estilos** (Bits y HD) con mapa propio, **modos** de juego, **progreso** (skins con candado) y **fantasmas** cada vez más duros.
+
+Base del código: ver `docs/ARQUITECTURA.md`.
+
+---
+
+## 1. Idea general
+
+```
+Menú principal
+ ├─ Jugar ──► 1. Estilo (Bits / HD) ──► 2. Modo ──► ¡partida!
+ └─ Opciones ─ Skins · Sonido · Idioma · Resolución · Tema · Controles · ...
+```
+
+Dos botones, nada más. Todo lo que es "cómo quiero jugar" va en **Jugar**; todo lo que es "cómo quiero que se vea o suene" va en **Opciones**.
+
+---
+
+## 2. Menú principal
+
+- **Aspecto arcade de bits antiguos** (decidido): pantalla grande, fondo negro, fuente de píxeles (Press Start 2P), título amarillo con contorno rojo y sombra azul como el logo clásico, botones con borde azul y flecha parpadeante, y un efecto suave de líneas de monitor. Sin filtros dorados ni degradados.
+- **Escena animada** en píxeles: Pac-Man cruza comiendo puntos con los cuatro fantasmas detrás, se come la bola de poder, da la vuelta y los persigue (200, 400, 800, 1600).
+- Botón grande `Jugar` y botón `Opciones`.
+- Debajo, una línea con lo último jugado y su récord: `Bits · Clásico — Récord 1240`, pulsable para empezar directo con eso.
+
+### Pantalla Jugar (dos pasos)
+
+**Paso 1 · Estilo**: dos tarjetas grandes con vista previa real.
+
+| Estilo | Aspecto | Mapa |
+|---|---|---|
+| **Bits** | Arcade retro: fondo negro, paredes azules huecas, sprites de píxeles | Laberinto clásico estilo arcade (28×31) |
+| **HD** | El diseño actual: formas redondeadas, colores pastel, tema claro/oscuro | El mapa actual de la v2 (21×24) |
+
+**Paso 2 · Modo**: tarjetas con nombre, descripción y récord.
+
+| Modo | Vidas | Reloj | Fantasmas | Puntos |
+|---|---|---|---|---|
+| **Clásico** | 3 | no | normales | ×1 |
+| **Contrarreloj** | 3 | 90 s (+4 s por fantasma, +20 s por nivel) | normales | ×1 |
+| **Una vida** | 1 | no | +10 % velocidad | ×2 |
+| **Relajado** | 5 | no | −20 % velocidad | ×1 |
+
+Los números son una primera suposición; solo se ajustan jugando.
+
+### Decisión A: ¿el estilo cambia solo el aspecto o también el mapa?
+Usted ha dicho que el mapa cambie, así que se asume **mapa propio por estilo**. Consecuencia: el récord es **uno por estilo y modo** (8 récords), porque los puntos de mapas distintos no se comparan.
+- **A1 (recomendada):** como arriba.
+- A2: mismo mapa en los dos estilos, récord por modo (más simple).
+
+### Decisión B: ¿qué hace "Menú" a mitad de partida?
+- **B1 (recomendada):** abandona la partida y vuelve al menú.
+- B2: guarda la partida para continuar (más trabajo, poco valor en partidas cortas).
+
+---
+
+## 3. Opciones
+
+Se propone agrupar así. Lo marcado con ★ lo añado yo por parecerme útil.
+
+| Opción | Qué hace |
+|---|---|
+| **Skins** | Elegir Pac-Man y fantasmas (ver apartado 5) |
+| **Sonido** | Volumen general con deslizador y botón de silencio |
+| **Idioma** | Español / English (se recuerda; ver 3.1) |
+| **Resolución** | Calidad de dibujo: Automática, Alta, Media, Baja (ver 3.2) |
+| **Tema** ★ | Sistema / Claro / Oscuro (hoy es un botón suelto en la cabecera) |
+| **Efectos** ★ | Partículas y animaciones: Completos / Reducidos (accesibilidad y móviles lentos) |
+| **Controles** ★ | Flechas táctiles sí/no y sensibilidad del deslizar |
+| **Vibración** ★ | Vibrar al perder vida o comer fantasma (solo móvil) |
+| **Pantalla completa** ★ | Botón para ponerla y quitarla |
+| **Borrar progreso** ★ | Pone a cero récords y desbloqueos, con confirmación |
+
+Los botones `Tema` y `Sonido` de la cabecera pasan a Opciones, y la cabecera queda limpia.
+
+### 3.1 Idioma
+- Hoy los textos están escritos dentro del código. Hay que pasarlos a un diccionario (`js/i18n.js`) con una entrada por frase y una versión por idioma.
+- Se empieza con **Español** (por defecto) e **English**. Añadir otro después es añadir una columna.
+- Clave: `pacman-lang`.
+
+### 3.2 Resolución
+Hoy el lienzo se dibuja a un tamaño fijo y el navegador lo escala. La opción controlaría cuántos píxeles reales se dibujan:
+- **Automática:** según la pantalla (recomendada por defecto).
+- **Alta / Media / Baja:** más nítida o más ligera.
+- En estilo **Bits** la resolución es fija a propósito (píxel grande y sin suavizado), y la opción se ignora.
+
+### Decisión C: ¿qué ★ entran?
+- **C1 (recomendada):** Tema, Efectos y Pantalla completa (casi gratis) y dejar Controles, Vibración y Borrar progreso para cuando haya móvil real probado.
+- C2: todas.
+- C3: solo las que pidió usted.
+
+---
+
+## 4. Fantasmas más duros (niveles)
+
+Hoy hay 4 fantasmas fijos. Propuesta: empezar con **2** y que entren más por nivel, más tres tipos nuevos.
+
+| Tipo | Comportamiento | Entra en nivel |
+|---|---|---|
+| Persigue | Va directo a Pac-Man | 1 |
+| Embosca | Apunta 4 casillas por delante | 1 |
+| Flanquea | Ataca por el lado opuesto al Persigue | 3 |
+| Deambula | Persigue de cerca, huye de lejos | 4 |
+| **Rabioso** *(nuevo)* | Acelera según quedan menos puntos | 6 |
+| **Espejo** *(nuevo)* | Se mueve como reflejo de Pac-Man | 8 |
+| **Inmune** *(nuevo)* | Las bolas de poder no lo asustan | 10 |
+
+**Riesgo:** no se puede juzgar el equilibrio sin jugar. Todo irá en `config.js` para ajustarlo rápido.
+
+---
+
+## 5. Skins: desbloqueos y diseño
+
+### 5.1 Desbloqueos
+Clásico y una más vienen abiertas; el resto se gana **al alcanzar un nivel**, con aviso al conseguirlas. **La más difícil de todas es el Pac-Man Moderno.**
+
+| Skin | Cómo se desbloquea |
+|---|---|
+| Pac-Man Clásico · Queso | Abiertas |
+| Pac-Man Galleta | Nivel 3 |
+| Pac-Man Sandía | Nivel 5 |
+| Pac-Man Luna | Nivel 8 |
+| **Pac-Man Moderno** | **Nivel 12 en Clásico con todas las demás skins ya desbloqueadas** |
+| Fantasmas Clásico · Gatito | Abiertas |
+| Fantasmas Burbuja | Nivel 3 |
+| Fantasmas Robot | Nivel 6 |
+| Fantasmas Calabaza | Nivel 9 |
+
+### Sobre el Pac-Man Moderno (el de *Super Smash Bros.*)
+Ese diseño es de Bandai Namco. Se dibujaría **por código, a nuestra manera**, inspirado en él (esfera amarilla con volumen y brillo, ojos, guantes y botas rojas), sin copiar imágenes ni modelos. Para un proyecto personal y sin ánimo de lucro está bien; si algún día el juego se publicara o monetizara, habría que revisarlo.
+
+### Decisión D: ¿cuánto cuesta el Moderno?
+- **D1 (recomendada):** nivel 12 en Clásico + todas las demás skins. Es raro y da un objetivo final.
+- D2: solo "nivel 15" (más simple).
+- D3: un reto aparte, p. ej. pasar un nivel sin perder vida.
+
+### Decisión E: ¿en qué modos cuentan los niveles?
+- **E1 (recomendada):** en todos, salvo Relajado (para que no sea un atajo).
+- E2: en todos.
+- E3: solo en Clásico.
+
+Se guarda en el navegador (`pacman-unlocks`). Si se cambia de navegador o se borran los datos, se pierde.
+
+### 5.2 Que se vean más guapas
+Hoy las skins se ven como miniaturas pequeñas en una fila. Propuesta:
+- **Tarjetas más grandes**, con fondo suave en degradado y sombra bajo el personaje.
+- **Animadas:** Pac-Man abre y cierra la boca, los fantasmas flotan y parpadean, todo con más energía al pasar el ratón o el dedo.
+- **Vista previa en grande** de la skin elegida arriba, en el estilo activo (en Bits, en píxeles).
+- **Fantasmas en grupo:** la previa muestra los 4 colores juntos persiguiendo a Pac-Man.
+- **Candado bonito:** la bloqueada aparece en silueta con el candado y el requisito (`Nivel 5`), y un pequeño brillo al desbloquearse.
+- **Más cuidado en los dibujos**: sombreado suave, brillo en los ojos y bordes redondeados; el Moderno con volumen y brillo de esfera.
+
+---
+
+## 6. Qué pasa con cada cosa al cambiar de opción
+
+| Al cambiar... | Récord | Skins | Tema/idioma/sonido |
+|---|---|---|---|
+| Estilo (Bits/HD) | Se separa (un récord por estilo y modo) | Se mantienen | Se mantienen |
+| Modo | Se separa | Se mantienen | Se mantienen |
+| Opciones | Sin efecto | Sin efecto | Se guardan al momento |
+
+---
+
+## 7. Entregas propuestas (en orden)
+
+Cada una se prueba jugando antes de empezar la siguiente.
+
+| # | Entrega | Contenido | Riesgo |
+|---|---|---|---|
+| 1 | Menú y opciones (**hecha**, en la rama `feat/menu-and-options`) | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
+| 2 | Modos y fantasmas | 4 modos, niveles con fantasmas nuevos | Medio (equilibrio) |
+| 3 | Skins | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
+| 4 | Estilo Bits y mapa | Sprites de píxeles, segundo mapa validado, resolución | **Alto** |
+
+### Decisión F: ¿y el orden?
+- **F1 (recomendada):** 1 → 2 → 3 → 4, el Bits al final porque es lo más grande.
+- F2: Bits antes, si es lo que más ilusión le hace.
+
+---
+
+## 8. Lo que se guarda en el navegador
+
+| Clave | Qué guarda | Estado |
+|---|---|---|
+| `pacman-best-score` | Récord antiguo | Existe; se migra a HD · Clásico |
+| `pacman-best-scores` | Récord por estilo y modo | Nueva |
+| `pacman-last-run` | Último estilo y modo | Nueva |
+| `pacman-skins` | Skins elegidas | Existe |
+| `pacman-unlocks` | Skins desbloqueadas | Nueva |
+| `pacman-options` | Volumen, resolución, efectos, controles... | Nueva |
+| `pacman-lang` | Idioma | Nueva |
+| `pacman-theme` | Tema | Existe |
+
+---
+
+## 9. Dónde se toca cada cosa
+
+- `index.html`: pantallas del overlay (menú, jugar, opciones, skins, mensaje) y marcador de tiempo.
+- `style.css`: tarjetas de estilo y modo, deslizadores, tarjetas de skin, candados.
+- `js/config.js`: modos, estilos, mapas, fantasmas por nivel, desbloqueos.
+- `js/i18n.js` *(nuevo)*: textos por idioma.
+- `js/game.js`: leer estilo y modo al empezar, reloj, récord por clave, fantasmas por nivel.
+- `js/ui.js`: `showScreen`, opciones, candados y avisos.
+- `js/render.js`: dibujo en los dos estilos y skins nuevas.
+
+---
+
+## 10. Qué falta por probar (a fecha de hoy)
+
+Heredado del diseño minimalista (v2) y sin probar a mano: móvil real (deslizar y flechas), sonido, comer fantasma o fruta jugando, y partidas largas con fantasmas persiguiendo. Conviene probarlo antes de apilar más cosas encima.
+
+---
+
+## 11. Resumen de decisiones pendientes
+
+| | Pregunta | Recomendada |
+|---|---|---|
+| A | ¿Estilo cambia también el mapa? | A1: sí, mapa y récord propios |
+| B | "Menú" a mitad de partida | B1: abandonar |
+| C | Opciones extra (★) | C1: Tema, Efectos, Pantalla completa |
+| D | Coste del Pac-Man Moderno | D1: nivel 12 en Clásico + todas las demás |
+| E | Modos en los que cuentan niveles | E1: todos menos Relajado |
+| F | Orden de entregas | F1: Bits al final |
+
+---
+
+## 12. Registro de cambios y decisiones
+
+Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
+
+| Fecha | Decisión |
+|---|---|
+| 2026-12-16 | El plan se llama **v2** (la v1 es la del instituto; la reconstrucción con Phaser deja de contar como v2). |
+| 2026-12-16 | Entrega 1 hecha: menú principal, Jugar → Estilo → Modo, Opciones (sonido, idioma, tema, efectos, pantalla completa) y textos en español e inglés. Bits y los modos nuevos salen como "Próximamente". |
+| 2026-12-16 | El menú principal ocupa todo el tablero y tiene una escena animada (Pac-Man comiendo y persiguiendo fantasmas). |
+| 2026-12-16 | **El menú principal es de bits antiguos**: negro, fuente de píxeles, título estilo logo arcade, sprites de píxeles. Fuera el degradado y los destellos dorados. |
+
+| 2026-12-16 | **Todo el juego es arcade por defecto**: menús, marcador y partida. El estilo **Bits** pasa a ser el estilo de inicio y es jugable ya (laberinto hueco azul, puntos cuadrados, sprites de píxeles; de momento con el mapa actual 21×24). |
+| 2026-12-16 | **El estilo HD (el pastel de antes) se desbloquea** al llegar al **nivel 3**. Hasta entonces sale con candado ("Bloqueado · Nivel 3"). Se guarda el nivel más alto alcanzado (`pacman-unlocks`) y sale un aviso al conseguirlo. Skins y tema claro/oscuro solo existen en HD. |
+| 2026-12-16 | Permiso de Javier para ir subiendo, mergeando y creando issues en el repo sin pedirlo cada vez. |
+
+### Pendiente de decidir por esa línea
+
+### Issues en GitHub
+Cada trozo pendiente tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 resto de pantallas en aspecto arcade, #8 opciones extra, #9 pruebas a mano.

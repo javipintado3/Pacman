@@ -1,0 +1,399 @@
+// The page around the canvas: HUD, menu screens, options, skin picker and touch controls.
+
+import { MODES, STYLES } from './config.js';
+import { applyTranslations, getLang, setLang, t } from './i18n.js';
+import { createMenuScene } from './menu-scene.js';
+import { GHOST_SKINS, PACMAN_SKINS, paintGhost, paintPacman, readTheme } from './render.js';
+import { getBest, getLastRun } from './records.js';
+import { isUnlocked } from './unlocks.js';
+
+const SKINS_KEY = 'pacman-skins';
+const THEME_KEY = 'pacman-theme';
+const OPTIONS_KEY = 'pacman-options';
+const SWIPE_MIN_DISTANCE = 30;
+const TOAST_MS = 4000;
+const DEFAULT_STYLE = 'bits';
+const PREVIEW_SIZE = 96;
+// Previews use a different ghost colour per skin, so the options also show the palette.
+const PREVIEW_GHOST_IDS = ['chaser', 'ambusher', 'flanker', 'wanderer', 'chaser'];
+
+// Where Escape or "Back" leads from each screen.
+const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', skins: 'options' };
+
+const element = (id) => document.getElementById(id);
+
+// What the game does when the player presses a menu button. The game fills these in with `ui.init`.
+const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {} };
+
+let currentScreen = 'menu';
+let menuScene = null;
+let toastTimer = null;
+let pendingStyle = 'hd';
+let messageAction = 'resume';
+
+function loadSkins() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SKINS_KEY));
+        return {
+            pacman: saved?.pacman in PACMAN_SKINS ? saved.pacman : 'classic',
+            ghost: saved?.ghost in GHOST_SKINS ? saved.ghost : 'classic',
+        };
+    } catch {
+        return { pacman: 'classic', ghost: 'classic' };
+    }
+}
+
+function loadOptions() {
+    const defaults = { volume: 0.8, muted: false, effects: 'full' };
+    try {
+        const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY));
+        return {
+            volume: typeof saved?.volume === 'number' ? Math.min(Math.max(saved.volume, 0), 1) : defaults.volume,
+            muted: saved?.muted === true,
+            effects: saved?.effects === 'reduced' ? 'reduced' : defaults.effects,
+        };
+    } catch {
+        return defaults;
+    }
+}
+
+const saveOptions = () => localStorage.setItem(OPTIONS_KEY, JSON.stringify(ui.options));
+
+export const ui = {
+    skins: loadSkins(),
+    options: loadOptions(),
+
+    // --- HUD ---------------------------------------------------------------------
+
+    setScore(value) {
+        element('score').textContent = value;
+    },
+
+    setBest(value) {
+        element('best').textContent = value;
+    },
+
+    setLevel(value) {
+        element('level').textContent = value;
+    },
+
+    setLives(count) {
+        element('lives').innerHTML = '<span class="life"></span>'.repeat(Math.max(count, 0));
+    },
+
+    // --- Touch controls: on-screen arrows and swipes on the board --------------------
+
+    onSteer(callback) {
+        document.querySelectorAll('[data-direction]').forEach((button) => {
+            button.addEventListener('pointerdown', () => callback(button.dataset.direction));
+        });
+
+        let swipeStart = null;
+        const board = element('board');
+        board.addEventListener('pointerdown', (event) => {
+            swipeStart = { x: event.clientX, y: event.clientY };
+        });
+        board.addEventListener('pointerup', (event) => {
+            if (!swipeStart) {
+                return;
+            }
+            const dx = event.clientX - swipeStart.x;
+            const dy = event.clientY - swipeStart.y;
+            swipeStart = null;
+
+            if (Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_MIN_DISTANCE) {
+                callback(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
+            }
+        });
+    },
+
+    // The whole page takes the look of the chosen style: 'bits' (old arcade) or 'hd' (soft pastel).
+    setStyle(style) {
+        document.documentElement.dataset.style = style;
+        actions.themeChanged();
+        renderPreviews();
+    },
+
+    // A short message over the board, e.g. when something gets unlocked.
+    toast(text) {
+        const box = element('toast');
+        box.textContent = text;
+        box.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            box.hidden = true;
+        }, TOAST_MS);
+    },
+
+    // --- Screens -------------------------------------------------------------------
+
+    showScreen(name) {
+        currentScreen = name;
+        document.querySelectorAll('[data-screen]').forEach((screen) => {
+            screen.hidden = screen.dataset.screen !== name;
+        });
+        renderScreen(name);
+        element('overlay').classList.remove('overlay--hidden');
+        element('overlay').classList.toggle('overlay--menu', name === 'menu');
+        if (name === 'menu') {
+            menuScene.start(() => ui.options.effects === 'reduced');
+        } else {
+            menuScene.stop();
+        }
+        document.querySelector(`[data-screen="${name}"] button:not([hidden]):not(:disabled)`)?.focus();
+    },
+
+    // Pause and game over share one screen: a title, a sentence, a main button and a way back to the menu.
+    showMessage({ title, text, primary, action, lose = false }) {
+        element('message-title').textContent = title;
+        element('message-title').classList.toggle('overlay__title--lose', lose);
+        element('message-text').textContent = text;
+        element('message-primary').textContent = primary;
+        messageAction = action;
+        ui.showScreen('message');
+    },
+
+    hideOverlay() {
+        menuScene.stop();
+        element('overlay').classList.add('overlay--hidden');
+    },
+
+    // --- Start-up --------------------------------------------------------------------
+
+    init(handlers) {
+        Object.assign(actions, handlers);
+        menuScene = createMenuScene(element('menu-scene'));
+        ui.scene = menuScene;
+
+        if (savedTheme() !== 'system') {
+            document.documentElement.dataset.theme = savedTheme();
+        }
+
+        document.documentElement.dataset.style = getLastRun()?.style ?? DEFAULT_STYLE;
+        actions.themeChanged();
+
+        bindMenu();
+        bindOptions();
+        buildSkinPicker();
+        applyTranslations();
+        renderPreviews();
+        ui.showScreen('menu');
+    },
+};
+
+// --- Screen contents ---------------------------------------------------------------
+
+function renderScreen(name) {
+    if (name === 'menu') {
+        renderLastRun();
+    } else if (name === 'style') {
+        renderChoices('style-choices', Object.values(STYLES), 'style', (item) => ({
+            meta: '',
+            onPick: () => {
+                pendingStyle = item.id;
+                ui.showScreen('mode');
+            },
+        }));
+    } else if (name === 'mode') {
+        renderChoices('mode-choices', Object.values(MODES), 'mode', (item) => ({
+            meta: t('record', { n: getBest(pendingStyle, item.id) }),
+            onPick: () => actions.start({ style: pendingStyle, mode: item.id }),
+        }));
+    } else if (name === 'skins') {
+        renderPreviews();
+    } else if (name === 'options') {
+        syncOptions();
+    }
+}
+
+// One card per style or mode. Cards that are not playable yet show "coming soon" and cannot be pressed.
+function renderChoices(containerId, items, kind, describe) {
+    const container = element(containerId);
+    container.innerHTML = '';
+
+    items.forEach((item) => {
+        const { meta, onPick } = describe(item);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'choice';
+        const isLocked = !isUnlocked(item);
+        card.disabled = !item.available || isLocked;
+        card.innerHTML = `
+            <span class="choice__name">${t(`${kind}.${item.id}.name`)}</span>
+            <span class="choice__desc">${t(`${kind}.${item.id}.desc`)}</span>
+            <span class="choice__meta">${isLocked ? t('locked', { n: item.unlockLevel }) : item.available ? meta : t('soon')}</span>`;
+        card.addEventListener('click', onPick);
+        container.appendChild(card);
+    });
+}
+
+function renderLastRun() {
+    const lastRun = getLastRun();
+    const button = element('menu-last');
+    button.hidden = lastRun === null;
+    if (lastRun) {
+        button.textContent = t('menu.last', {
+            style: t(`style.${lastRun.style}.name`),
+            mode: t(`mode.${lastRun.mode}.name`),
+            best: getBest(lastRun.style, lastRun.mode),
+        });
+    }
+}
+
+// --- Buttons -----------------------------------------------------------------------
+
+function bindMenu() {
+    element('menu-play').addEventListener('click', () => ui.showScreen('style'));
+    element('menu-options').addEventListener('click', () => ui.showScreen('options'));
+    element('menu-last').addEventListener('click', () => actions.start(getLastRun()));
+    element('open-skins').addEventListener('click', () => ui.showScreen('skins'));
+    element('message-primary').addEventListener('click', () => actions[messageAction]());
+    element('message-menu').addEventListener('click', () => actions.toMenu());
+
+    document.querySelectorAll('[data-back]').forEach((button) => {
+        button.addEventListener('click', () => ui.showScreen(PARENT_SCREEN[currentScreen]));
+    });
+
+    document.addEventListener('keydown', (event) => {
+        const isOverlayOpen = !element('overlay').classList.contains('overlay--hidden');
+        if (event.code === 'Escape' && isOverlayOpen && PARENT_SCREEN[currentScreen]) {
+            ui.showScreen(PARENT_SCREEN[currentScreen]);
+        }
+    });
+}
+
+// A row of buttons where exactly one is selected, e.g. Light / Dark.
+function bindSegmented(name, onPick) {
+    const group = document.querySelector(`[data-option="${name}"]`);
+    group.addEventListener('click', (event) => {
+        const button = event.target.closest('button');
+        if (button) {
+            onPick(button.dataset.value);
+            syncOptions();
+        }
+    });
+}
+
+function markSelected(name, value) {
+    document.querySelectorAll(`[data-option="${name}"] button`).forEach((button) => {
+        button.setAttribute('aria-pressed', String(button.dataset.value === value));
+    });
+}
+
+function savedTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === 'light' || saved === 'dark' ? saved : 'system';
+}
+
+function applyTheme(value) {
+    if (value === 'system') {
+        localStorage.removeItem(THEME_KEY);
+        delete document.documentElement.dataset.theme;
+    } else {
+        localStorage.setItem(THEME_KEY, value);
+        document.documentElement.dataset.theme = value;
+    }
+    actions.themeChanged();
+    renderPreviews();
+}
+
+function bindOptions() {
+    const volume = element('volume');
+    volume.addEventListener('input', () => {
+        ui.options.volume = Number(volume.value) / 100;
+        saveOptions();
+    });
+
+    element('mute').addEventListener('click', () => {
+        ui.options.muted = !ui.options.muted;
+        saveOptions();
+        syncOptions();
+    });
+
+    bindSegmented('lang', (value) => {
+        setLang(value);
+        applyTranslations();
+        buildSkinPicker();
+        renderPreviews();
+        renderScreen(currentScreen);
+    });
+    bindSegmented('theme', applyTheme);
+    bindSegmented('effects', (value) => {
+        ui.options.effects = value;
+        saveOptions();
+    });
+
+    const fullscreenRow = element('fullscreen-row');
+    fullscreenRow.hidden = !document.fullscreenEnabled;
+    element('fullscreen').addEventListener('click', () => {
+        if (document.fullscreenElement) {
+            document.exitFullscreen();
+        } else {
+            document.documentElement.requestFullscreen().catch(() => {});
+        }
+    });
+    document.addEventListener('fullscreenchange', syncOptions);
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+        actions.themeChanged();
+        renderPreviews();
+    });
+}
+
+// Makes the options screen show what is currently saved.
+function syncOptions() {
+    element('volume').value = Math.round(ui.options.volume * 100);
+    element('mute').setAttribute('aria-pressed', String(ui.options.muted));
+    markSelected('lang', getLang());
+    markSelected('theme', savedTheme());
+    markSelected('effects', ui.options.effects);
+    element('fullscreen').textContent = t(document.fullscreenElement ? 'fullscreen.exit' : 'fullscreen.enter');
+}
+
+// --- Skin picker -------------------------------------------------------------------
+
+function buildSkinPicker() {
+    fillPicker('pacman-skins', 'pacman', PACMAN_SKINS);
+    fillPicker('ghost-skins', 'ghost', GHOST_SKINS);
+}
+
+function fillPicker(containerId, kind, skins) {
+    const container = element(containerId);
+    container.innerHTML = '';
+
+    Object.keys(skins).forEach((key, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'skin';
+        button.dataset.kind = kind;
+        button.dataset.skin = key;
+        button.dataset.index = index;
+        button.setAttribute('aria-pressed', String(ui.skins[kind] === key));
+        button.innerHTML = `<canvas width="${PREVIEW_SIZE}" height="${PREVIEW_SIZE}"></canvas><span>${t(`skin.${kind}.${key}`)}</span>`;
+
+        button.addEventListener('click', () => {
+            ui.skins[kind] = key;
+            localStorage.setItem(SKINS_KEY, JSON.stringify(ui.skins));
+            container.querySelectorAll('.skin').forEach((other) => {
+                other.setAttribute('aria-pressed', String(other === button));
+            });
+        });
+        container.appendChild(button);
+    });
+}
+
+function renderPreviews() {
+    const theme = readTheme();
+    document.querySelectorAll('.skin').forEach((button) => {
+        const canvas = button.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, PREVIEW_SIZE, PREVIEW_SIZE);
+
+        const center = PREVIEW_SIZE / 2;
+        if (button.dataset.kind === 'pacman') {
+            paintPacman(ctx, theme, button.dataset.skin, center, center, 34, 0, 0.2);
+        } else {
+            const ghostId = PREVIEW_GHOST_IDS[Number(button.dataset.index) % PREVIEW_GHOST_IDS.length];
+            paintGhost(ctx, theme, button.dataset.skin, ghostId, center, center + 4, 32, { dx: 1, dy: 0 }, 0);
+        }
+    });
+}
