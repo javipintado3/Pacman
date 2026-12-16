@@ -93,6 +93,14 @@ export const STYLES = {
 // `countsForUnlocks: false` means the levels reached there do not unlock anything.
 // What it takes to unlock each skin: reach `level` (in any mode, or only in `mode` when given).
 // `needsAll`: every other skin of the same kind must be unlocked first.
+// Challenges that unlock skins. Each one is completed by the game with `completeChallenge(id)`.
+export const CHALLENGES = {
+    combo: { ghostsAtOnce: 4 },
+    score: { points: 5000 },
+    flawless: { fromLevel: 3 },
+    fruits: { perRun: 3 },
+};
+
 export const SKIN_UNLOCKS = {
     pacman: {
         classic: { level: 1 },
@@ -100,6 +108,9 @@ export const SKIN_UNLOCKS = {
         cookie: { level: 3 },
         watermelon: { level: 5 },
         moon: { level: 8 },
+        pizza: { challenge: 'combo' },
+        galaxy: { challenge: 'score' },
+        gold: { challenge: 'flawless' },
         modern: { level: 12, mode: 'classic', needsAll: true },
     },
     ghost: {
@@ -108,6 +119,8 @@ export const SKIN_UNLOCKS = {
         bubble: { level: 3 },
         robot: { level: 6 },
         pumpkin: { level: 9 },
+        skull: { challenge: 'fruits' },
+        flame: { level: 4, mode: 'single' },
     },
 };
 

@@ -14,13 +14,14 @@ import {
     MODE_SCHEDULE,
     PELLET_POINTS,
     READY_MS,
+    CHALLENGES,
     TILE,
     ghostSetup,
     levelSettings,
     mazeFor,
 } from './config.js';
 import { t } from './i18n.js';
-import { recordLevel } from './unlocks.js';
+import { completeChallenge, recordLevel } from './unlocks.js';
 import { getBest, getLastRun, setBest, setLastRun } from './records.js';
 import * as view from './render.js';
 import { ui } from './ui.js';
@@ -139,13 +140,29 @@ class Game {
         this.score = 0;
         this.lives = this.mode.lives;
         this.timeLeftMs = this.mode.timer ? this.mode.timer.startSeconds * 1000 : null;
+        this.fruitsEaten = 0;
         this.startLevel();
+    }
+
+    // Shows one toast for everything that was just unlocked.
+    announce(unlocked) {
+        const messages = unlocked.map(({ kind, id }) =>
+            kind === 'style' ? t('unlocked.style', { name: t(`style.${id}.name`) }) : t('unlocked.skin', { name: t(`skin.${kind}.${id}`) }),
+        );
+        if (messages.length > 0) {
+            ui.toast(messages.join(' · '));
+        }
+    }
+
+    completeChallenge(id) {
+        this.announce(completeChallenge(id, this.run.mode));
     }
 
     startLevel() {
         this.maze = mazeFor(this.run.style, this.run.mode, this.level);
         this.canvas.width = this.maze.cols * TILE;
         this.canvas.height = this.maze.rowCount * TILE;
+        this.diedThisLevel = false;
         this.settings = levelSettings(this.level);
         this.settings.ghostSpeed *= this.mode.ghostSpeedScale;
         this.dots = this.maze.rows.map((line) => line.split('').map((char) => (char === '.' || char === 'o' ? char : null)));
@@ -158,12 +175,7 @@ class Game {
         this.resetPositions();
         this.refreshHud();
 
-        const unlocked = recordLevel(this.level, this.run.mode).map(({ kind, id }) =>
-            kind === 'style' ? t('unlocked.style', { name: t(`style.${id}.name`) }) : t('unlocked.skin', { name: t(`skin.${kind}.${id}`) }),
-        );
-        if (unlocked.length > 0) {
-            ui.toast(unlocked.join(' · '));
-        }
+        this.announce(recordLevel(this.level, this.run.mode));
     }
 
     // Used at the start of a level and after losing a life: the dots stay as they are.
@@ -577,6 +589,9 @@ class Game {
     eatGhost(ghost) {
         const points = GHOST_POINTS[Math.min(this.ghostChain, GHOST_POINTS.length - 1)];
         this.ghostChain += 1;
+        if (this.ghostChain >= CHALLENGES.combo.ghostsAtOnce) {
+            this.completeChallenge('combo');
+        }
         ghost.mode = 'eaten';
         this.addScore(points);
         this.burst(ghost.x, ghost.y, this.theme.scared);
@@ -621,6 +636,10 @@ class Game {
             this.floatText(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.fruit.points);
             play('chomp');
             this.fruit = null;
+            this.fruitsEaten += 1;
+            if (this.fruitsEaten >= CHALLENGES.fruits.perRun) {
+                this.completeChallenge('fruits');
+            }
         } else if (this.fruit.leftMs <= 0) {
             this.fruit = null;
         }
@@ -629,6 +648,9 @@ class Game {
     addScore(points) {
         this.score += points * this.mode.scoreScale;
         ui.setScore(this.score);
+        if (this.score >= CHALLENGES.score.points) {
+            this.completeChallenge('score');
+        }
         if (this.score > this.best) {
             this.best = this.score;
             setBest(this.run.style, this.run.mode, this.best);
@@ -642,6 +664,7 @@ class Game {
         this.status = 'dying';
         this.statusTimer = DYING_MS;
         this.lives -= 1;
+        this.diedThisLevel = true;
         ui.setLives(this.lives);
         play('death');
     }
@@ -665,6 +688,9 @@ class Game {
         this.status = 'clear';
         this.statusTimer = CLEAR_MS;
         this.fruit = null;
+        if (this.level >= CHALLENGES.flawless.fromLevel && !this.diedThisLevel) {
+            this.completeChallenge('flawless');
+        }
         play('victory');
     }
 

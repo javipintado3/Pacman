@@ -11,9 +11,10 @@ function load() {
         return {
             maxLevel: Number.isInteger(saved?.maxLevel) && saved.maxLevel > 0 ? saved.maxLevel : 1,
             byMode: typeof saved?.byMode === 'object' && saved.byMode !== null ? saved.byMode : {},
+            done: Array.isArray(saved?.done) ? saved.done : [],
         };
     } catch {
-        return { maxLevel: 1, byMode: {} };
+        return { maxLevel: 1, byMode: {}, done: [] };
     }
 }
 
@@ -27,6 +28,9 @@ export function ruleOf(kind, id) {
 
 function isOpen(kind, id, state) {
     const rule = ruleOf(kind, id);
+    if (rule.challenge) {
+        return state.done.includes(rule.challenge);
+    }
     const reached = rule.mode ? state.byMode[rule.mode] ?? 1 : state.maxLevel;
     if (reached < rule.level) {
         return false;
@@ -57,10 +61,25 @@ export function recordLevel(level, modeId) {
     const after = {
         maxLevel: Math.max(before.maxLevel, level),
         byMode: { ...before.byMode, [modeId]: Math.max(before.byMode[modeId] ?? 1, level) },
+        done: before.done,
     };
     if (after.maxLevel === before.maxLevel && after.byMode[modeId] === before.byMode[modeId]) {
         return [];
     }
+    localStorage.setItem(UNLOCKS_KEY, JSON.stringify(after));
+    return everyItem().filter(({ kind, id }) => !isOpen(kind, id, before) && isOpen(kind, id, after));
+}
+
+// Call when the player completes a challenge. Returns what it unlocked (empty if it was already done).
+export function completeChallenge(challengeId, modeId) {
+    if (MODES[modeId]?.countsForUnlocks === false) {
+        return [];
+    }
+    const before = load();
+    if (before.done.includes(challengeId)) {
+        return [];
+    }
+    const after = { ...before, done: [...before.done, challengeId] };
     localStorage.setItem(UNLOCKS_KEY, JSON.stringify(after));
     return everyItem().filter(({ kind, id }) => !isOpen(kind, id, before) && isOpen(kind, id, after));
 }

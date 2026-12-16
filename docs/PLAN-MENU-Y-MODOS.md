@@ -248,6 +248,7 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Candados de skins** por nivel más alto alcanzado: Pac-Man Clásico y Queso abiertas, Galleta 3, Sandía 5, Luna 8, **Moderno** nivel 12 en Clásico con todas las demás; fantasmas Clásico y Gatito abiertos, Burbuja 3, Robot 6, Calabaza 9. Aviso al desbloquear. El modo Relajado no desbloquea. |
 | 2026-12-16 | **Nueva petición:** mapa propio para HD y más mapas según el modo (issue #13). Requiere refactorizar el laberinto, hoy fijo; es la entrega 4 junto con el mapa 28×31 de Bits (#6). |
 | 2026-12-16 | **Varios mapas:** el laberinto ya no es fijo. Cada mapa se dibuja en `js/mazes.js` (mitad izquierda) y el resto (salida, fruta, túneles, esquinas) se calcula solo. Hay dos: `classic` (21×24) y `arcade` (29×30, grande). Bits usa el arcade en Clásico y alterna en Contrarreloj y Un solo punto; HD usa el clásico y el arcade en Un solo punto. Cambia cada dos niveles. |
+| 2026-12-16 | **Desafíos para skins** (petición de Javier): 5 skins nuevas que se ganan jugando. Pac-Man: Pizza (4 fantasmas con una bolita), Galaxia (5000 puntos en una partida), Oro (pasar un nivel 3 o más sin perder vida). Fantasmas: Calavera (3 frutas en una partida), Llama (nivel 4 en Una vida). Relajado no cuenta. |
 
 ### Pendiente de decidir
 

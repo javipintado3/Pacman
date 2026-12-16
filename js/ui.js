@@ -369,6 +369,14 @@ function buildSkinPicker() {
     fillPicker('ghost-skins', 'ghost', GHOST_SKINS);
 }
 
+// Short text on a locked skin: the challenge to complete, or the level (and mode) to reach.
+function lockLabel(rule) {
+    if (rule.challenge) {
+        return t(`challenge.${rule.challenge}`);
+    }
+    return rule.mode ? t('lock.levelMode', { n: rule.level, mode: t(`mode.${rule.mode}.name`) }) : t('lock.level', { n: rule.level });
+}
+
 function fillPicker(containerId, kind, skins) {
     const container = element(containerId);
     container.innerHTML = '';
@@ -384,7 +392,7 @@ function fillPicker(containerId, kind, skins) {
         button.dataset.locked = String(isLocked);
         button.disabled = isLocked;
         button.setAttribute('aria-pressed', String(!isLocked && ui.skins[kind] === key));
-        const label = isLocked ? t('lock.level', { n: ruleOf(kind, key).level }) : t(`skin.${kind}.${key}`);
+        const label = isLocked ? lockLabel(ruleOf(kind, key)) : t(`skin.${kind}.${key}`);
         button.innerHTML = `<canvas width="${PREVIEW_SIZE}" height="${PREVIEW_SIZE}"></canvas><span>${label}</span>`;
 
         button.addEventListener('click', () => {

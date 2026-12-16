@@ -27,7 +27,7 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 - **Chasing ghosts** with their own personalities (chase, ambush, flank, wander). You start with two and more join as you level up, including three nastier ones: a **rager** that speeds up as the dots run out, a **mirror** that comes at you from the opposite side, and an **immune** one that power pellets do not scare.
 - **Power pellets**: eat one and the ghosts get scared, so you can eat them for more points.
 - **Levels and fruit**: each level is faster, and a fruit shows up twice per level.
-- **Skins in both styles** (smooth in HD, pixel-art in Bits): Pac-Man (classic, cheese, cookie, watermelon, moon and the glossy **Modern**) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code. Most are locked at first and open as you reach higher levels; Modern needs level 12 in Classic and every other skin.
+- **Skins in both styles** (smooth in HD, pixel-art in Bits): Pac-Man (classic, cheese, cookie, watermelon, moon and the glossy **Modern**) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code. Most are locked at first and open as you reach higher levels or complete challenges (4 ghosts with one pellet, 5000 points, a flawless level, 3 fruits…); Modern needs level 12 in Classic and every other skin.
 - Score, one best score per style and mode (saved in the browser), lives and pause (`P`).
 - Responsive: keyboard (arrows or WASD), swipes and on-screen arrows on touch devices.
 
