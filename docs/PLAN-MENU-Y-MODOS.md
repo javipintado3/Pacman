@@ -174,7 +174,7 @@ Cada una se prueba jugando antes de empezar la siguiente.
 |---|---|---|---|
 | 1 | Menú y opciones (**hecha**) | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
 | 2 | Modos y fantasmas (**hecha**) | 4 modos, niveles con fantasmas nuevos | Medio (equilibrio) |
-| 3 | Skins (**candados, píxeles y Moderno hechos**; faltan las tarjetas animadas, issue #4) | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
+| 3 | Skins (**candados, píxeles, desafíos, Moderno y tarjetas animadas hechos**) | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
 | 4 | Estilo Bits y mapa | Sprites de píxeles, segundo mapa validado, resolución | **Alto** |
 
 ### Decisión F: ¿y el orden?
@@ -250,6 +250,9 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Varios mapas:** el laberinto ya no es fijo. Cada mapa se dibuja en `js/mazes.js` (mitad izquierda) y el resto (salida, fruta, túneles, esquinas) se calcula solo. Hay dos: `classic` (21×24) y `arcade` (29×30, grande). Bits usa el arcade en Clásico y alterna en Contrarreloj y Un solo punto; HD usa el clásico y el arcade en Un solo punto. Cambia cada dos niveles. |
 | 2026-12-16 | **Desafíos para skins** (petición de Javier): 5 skins nuevas que se ganan jugando. Pac-Man: Pizza (4 fantasmas con una bolita), Galaxia (5000 puntos en una partida), Oro (pasar un nivel 3 o más sin perder vida). Fantasmas: Calavera (3 frutas en una partida), Llama (nivel 4 en Una vida). Relajado no cuenta. |
 | 2026-12-16 | **Mapa propio de HD:** `garden` (21×24), dibujado para el estilo suave y validado. HD lo usa siempre primero y alterna con el clásico (Clásico) o el arcade (Contrarreloj y Una vida); Relajado solo usa garden. |
+| 2026-12-16 | **Tarjetas de skin animadas:** con la pantalla de skins abierta, Pac-Man mastica y los fantasmas se balancean. |
+| 2026-12-16 | **Mapa arcade:** se queda en 29×30 (el motor usa mapas simétricos con columna central, así que no es 28×31); laberinto propio inspirado en el arcade, validado. |
+| 2026-12-16 | **Pruebas completas en Chrome:** 8 combos de estilo y modo, paso de niveles con cambio de mapa y móvil, sin errores. Falta que Javier pruebe a mano el móvil real, el sonido y el equilibrio. |
 
 ### Pendiente de decidir
 
@@ -262,4 +265,4 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 
 ### Issues en GitHub
 
-Cada trozo tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado (cerrada), #12 skins de píxeles (cerrada), #13 mapa propio para HD y más mapas por modo, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 pantallas en aspecto arcade (cerrada), #8 opciones extra, #9 pruebas a mano.
+Cada trozo tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado (cerrada), #12 skins de píxeles (cerrada), #13 mapa propio para HD y más mapas por modo, #4 tarjetas de skin (cerrada), #5 estilo Bits en la partida, #6 mapa arcade (cerrada), #7 pantallas en aspecto arcade (cerrada), #8 opciones extra, #9 pruebas a mano.
