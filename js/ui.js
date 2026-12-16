@@ -2,6 +2,7 @@
 
 import { MODES, STYLES } from './config.js';
 import { applyTranslations, getLang, setLang, t } from './i18n.js';
+import { createMenuScene } from './menu-scene.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhost, paintPacman, readTheme } from './render.js';
 import { getBest, getLastRun } from './records.js';
 
@@ -22,6 +23,7 @@ const element = (id) => document.getElementById(id);
 const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {} };
 
 let currentScreen = 'menu';
+let menuScene = null;
 let pendingStyle = 'hd';
 let messageAction = 'resume';
 
@@ -110,6 +112,12 @@ export const ui = {
         });
         renderScreen(name);
         element('overlay').classList.remove('overlay--hidden');
+        element('overlay').classList.toggle('overlay--menu', name === 'menu');
+        if (name === 'menu') {
+            menuScene.start(() => ui.options.effects === 'reduced');
+        } else {
+            menuScene.stop();
+        }
         document.querySelector(`[data-screen="${name}"] button:not([hidden]):not(:disabled)`)?.focus();
     },
 
@@ -124,6 +132,7 @@ export const ui = {
     },
 
     hideOverlay() {
+        menuScene.stop();
         element('overlay').classList.add('overlay--hidden');
     },
 
@@ -131,6 +140,8 @@ export const ui = {
 
     init(handlers) {
         Object.assign(actions, handlers);
+        menuScene = createMenuScene(element('menu-scene'), () => ui.skins);
+        ui.scene = menuScene;
 
         if (savedTheme() !== 'system') {
             document.documentElement.dataset.theme = savedTheme();
@@ -257,6 +268,7 @@ function applyTheme(value) {
         document.documentElement.dataset.theme = value;
     }
     actions.themeChanged();
+    menuScene.refreshTheme();
     renderPreviews();
 }
 
@@ -298,6 +310,7 @@ function bindOptions() {
     document.addEventListener('fullscreenchange', syncOptions);
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         actions.themeChanged();
+        menuScene.refreshTheme();
         renderPreviews();
     });
 }

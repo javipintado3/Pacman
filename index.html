@@ -41,10 +41,11 @@
                 <div class="card">
                     <!-- Main menu -->
                     <section class="screen" data-screen="menu">
-                        <h2 class="overlay__title">Pac-Man</h2>
+                        <h2 class="overlay__title overlay__title--menu">Pac-Man</h2>
                         <p class="overlay__text" data-i18n="menu.tagline"></p>
-                        <button class="button" id="menu-play" type="button" data-i18n="menu.play"></button>
-                        <button class="button button--soft" id="menu-options" type="button" data-i18n="menu.options"></button>
+                        <canvas class="menu-scene" id="menu-scene" aria-hidden="true"></canvas>
+                        <button class="button button--big" id="menu-play" type="button" data-i18n="menu.play"></button>
+                        <button class="button button--soft button--big" id="menu-options" type="button" data-i18n="menu.options"></button>
                         <button class="last-run" id="menu-last" type="button" hidden></button>
                         <p class="overlay__hint" data-i18n="menu.hint"></p>
                     </section>

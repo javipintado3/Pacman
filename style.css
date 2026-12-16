@@ -514,3 +514,102 @@ body {
     width: 96px;
     accent-color: var(--accent);
 }
+
+/* Main menu: big, with the animated scene */
+
+.overlay--menu {
+    padding: 0;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--board) 88%, transparent);
+}
+
+.overlay--menu::before,
+.overlay--menu::after {
+    content: "";
+    position: absolute;
+    width: 70%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    filter: blur(60px);
+    opacity: 0.35;
+    pointer-events: none;
+    animation: drift 14s ease-in-out infinite alternate;
+}
+
+.overlay--menu::before {
+    top: -25%;
+    left: -20%;
+    background: var(--pacman);
+}
+
+.overlay--menu::after {
+    right: -25%;
+    bottom: -25%;
+    background: var(--ghost-flanker);
+    animation-delay: -7s;
+}
+
+@keyframes drift {
+    to {
+        transform: translate(12%, 10%) scale(1.15);
+    }
+}
+
+.overlay--menu .card {
+    position: relative;
+    z-index: 1;
+    justify-content: center;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+    padding: 24px 20px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.overlay--menu .screen {
+    flex: 1;
+    justify-content: center;
+    max-width: 520px;
+    gap: 16px;
+}
+
+.overlay__title--menu {
+    background: linear-gradient(100deg, var(--pacman), var(--pellet), var(--ghost-flanker), var(--pacman));
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: clamp(52px, 15vw, 96px);
+    line-height: 1;
+    letter-spacing: -3px;
+    animation: shimmer 6s linear infinite;
+}
+
+@keyframes shimmer {
+    to {
+        background-position: 250% 0;
+    }
+}
+
+.menu-scene {
+    width: 100%;
+    height: clamp(90px, 22vh, 170px);
+    flex-shrink: 0;
+}
+
+.button--big {
+    max-width: 360px;
+    padding: 18px 24px;
+    font-size: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .overlay--menu::before,
+    .overlay--menu::after,
+    .overlay__title--menu {
+        animation: none;
+    }
+}

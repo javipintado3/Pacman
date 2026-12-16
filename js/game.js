@@ -719,3 +719,4 @@ document.addEventListener('visibilitychange', () => {
 
 // Handy for testing from the console.
 window.pacman = game;
+window.pacmanUi = ui;
