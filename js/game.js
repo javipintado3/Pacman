@@ -12,7 +12,6 @@ import {
     FRUIT_MS,
     FRUIT_SPOT,
     GHOST_POINTS,
-    GHOST_SETUP,
     HOUSE_CENTER,
     HOUSE_EXIT,
     MAZE,
@@ -24,6 +23,7 @@ import {
     ROWS,
     TILE,
     TUNNEL_ROW,
+    ghostSetup,
     levelSettings,
 } from './config.js';
 import { t } from './i18n.js';
@@ -139,17 +139,24 @@ class Game {
 
     // --- Setup -------------------------------------------------------------------
 
+    get mode() {
+        return MODES[this.run.mode];
+    }
+
     newGame() {
         this.level = 1;
         this.score = 0;
-        this.lives = MODES[this.run.mode].lives;
+        this.lives = this.mode.lives;
+        this.timeLeftMs = this.mode.timer ? this.mode.timer.startSeconds * 1000 : null;
         this.startLevel();
     }
 
     startLevel() {
         this.settings = levelSettings(this.level);
+        this.settings.ghostSpeed *= this.mode.ghostSpeedScale;
         this.dots = MAZE.map((line) => line.split('').map((char) => (char === '.' || char === 'o' ? char : null)));
         this.dotsLeft = this.dots.flat().filter(Boolean).length;
+        this.totalDots = this.dotsLeft;
         this.fruitAtDots = FRUIT_AFTER_SHARE.map((share) => Math.round(this.dotsLeft * share));
         this.dotsEaten = 0;
         this.fruitsShown = 0;
@@ -157,7 +164,8 @@ class Game {
         this.resetPositions();
         this.refreshHud();
 
-        for (const { item } of recordLevel(this.level)) {
+        const unlocked = this.mode.countsForUnlocks === false ? [] : recordLevel(this.level);
+        for (const { item } of unlocked) {
             ui.toast(t('unlocked.style', { name: t(`style.${item.id}.name`) }));
         }
     }
@@ -171,7 +179,7 @@ class Game {
             active: false,
         };
 
-        this.ghosts = GHOST_SETUP.map((setup) => ({
+        this.ghosts = ghostSetup(this.level).map((setup) => ({
             ...createEntity(setup.start.col, setup.start.row, DIRS.up),
             id: setup.id,
             corner: setup.corner,
@@ -216,6 +224,7 @@ class Game {
         ui.setBest(this.best);
         ui.setLevel(this.level);
         ui.setLives(this.lives);
+        ui.setTime(this.timeLeftMs);
     }
 
     refreshTheme() {
@@ -275,6 +284,7 @@ class Game {
             this.statusTimer -= ms;
             if (this.statusTimer <= 0) {
                 this.level += 1;
+                this.addTime(this.mode.timer?.perLevelSeconds ?? 0);
                 this.startLevel();
             }
         }
@@ -298,6 +308,15 @@ class Game {
     tick(seconds) {
         const ms = seconds * 1000;
         this.playTime += ms;
+
+        if (this.timeLeftMs !== null) {
+            this.timeLeftMs -= ms;
+            ui.setTime(this.timeLeftMs);
+            if (this.timeLeftMs <= 0) {
+                this.timeUp();
+                return;
+            }
+        }
 
         this.updateModes(ms);
         this.releaseGhosts();
@@ -417,7 +436,7 @@ class Game {
         this.ghostChain = 0;
         this.frightened = this.settings.frightenedMs;
         for (const ghost of this.ghosts) {
-            if (ghost.mode === 'normal') {
+            if (ghost.mode === 'normal' && ghost.id !== 'immune') {
                 ghost.mode = 'frightened';
                 ghost.forceReverse = true;
                 ghost.frightenedLeftMs = this.frightened;
@@ -443,7 +462,12 @@ class Game {
 
     ghostSpeed(ghost) {
         const { ghostSpeed, frightenedSpeed, eatenSpeed, leavingSpeed } = this.settings;
-        return { normal: ghostSpeed, frightened: frightenedSpeed, eaten: eatenSpeed, leaving: leavingSpeed }[ghost.mode];
+        const speeds = { normal: ghostSpeed, frightened: frightenedSpeed, eaten: eatenSpeed, leaving: leavingSpeed };
+        if (ghost.id === 'rager' && ghost.mode === 'normal') {
+            // Up to 40 % faster as the last dots disappear.
+            return speeds.normal * (1 + 0.4 * (1 - this.dotsLeft / this.totalDots));
+        }
+        return speeds[ghost.mode];
     }
 
     canWalk(col, row, isGhostAllowedThroughDoor) {
@@ -495,7 +519,7 @@ class Game {
         if (ghost.mode === 'leaving') {
             return HOUSE_EXIT;
         }
-        if (this.globalMode === 'scatter') {
+        if (this.globalMode === 'scatter' && ghost.id !== 'rager') {
             return ghost.corner;
         }
 
@@ -505,6 +529,12 @@ class Game {
 
         if (ghost.id === 'ambusher') {
             return ahead(4);
+        }
+        if (ghost.id === 'mirror') {
+            return { col: COLS - 1 - pacTile.col, row: ROWS - 1 - pacTile.row };
+        }
+        if (ghost.id === 'immune') {
+            return ahead(2);
         }
         if (ghost.id === 'flanker') {
             const chaser = this.ghosts[0];
@@ -552,8 +582,33 @@ class Game {
         ghost.mode = 'eaten';
         this.addScore(points);
         this.burst(ghost.x, ghost.y, this.theme.scared);
-        this.floatText(ghost.x, ghost.y, points);
+        this.floatText(ghost.x, ghost.y, points * this.mode.scoreScale);
+        const bonus = this.mode.timer?.perGhostSeconds ?? 0;
+        if (bonus > 0) {
+            this.addTime(bonus);
+            this.floatText(ghost.x, ghost.y + 0.9, `+${bonus}s`);
+        }
         play('chomp');
+    }
+
+    addTime(seconds) {
+        if (this.timeLeftMs !== null && seconds > 0) {
+            this.timeLeftMs += seconds * 1000;
+            ui.setTime(this.timeLeftMs);
+        }
+    }
+
+    timeUp() {
+        this.timeLeftMs = 0;
+        ui.setTime(0);
+        this.status = 'over';
+        ui.showMessage({
+            title: t('over.title'),
+            text: t('over.timeUp', { level: this.level, score: this.score }),
+            primary: t('over.retry'),
+            action: 'restart',
+            lose: true,
+        });
     }
 
     updateFruit(ms) {
@@ -574,7 +629,7 @@ class Game {
     }
 
     addScore(points) {
-        this.score += points;
+        this.score += points * this.mode.scoreScale;
         ui.setScore(this.score);
         if (this.score > this.best) {
             this.best = this.score;

@@ -9,6 +9,7 @@ const TEXTS = {
         'hud.best': 'Récord',
         'hud.level': 'Nivel',
         'hud.lives': 'Vidas',
+        'hud.time': 'Tiempo',
         'hud.board': 'Tablero de Pac-Man',
         'hud.touch': 'Controles táctiles',
         'dir.up': 'Arriba',
@@ -80,6 +81,7 @@ const TEXTS = {
         'over.title': 'Fin del juego',
         'over.text': 'Has llegado al nivel {level} con {score} puntos.',
         'over.retry': 'Reintentar',
+        'over.timeUp': 'Se acabó el tiempo. Nivel {level} con {score} puntos.',
         'message.menu': 'Menú',
 
         'banner.ready': '¡Listo!',
@@ -91,6 +93,7 @@ const TEXTS = {
         'hud.best': 'Best',
         'hud.level': 'Level',
         'hud.lives': 'Lives',
+        'hud.time': 'Time',
         'hud.board': 'Pac-Man board',
         'hud.touch': 'Touch controls',
         'dir.up': 'Up',
@@ -162,6 +165,7 @@ const TEXTS = {
         'over.title': 'Game over',
         'over.text': 'You reached level {level} with {score} points.',
         'over.retry': 'Try again',
+        'over.timeUp': 'Time is up. Level {level} with {score} points.',
         'message.menu': 'Menu',
 
         'banner.ready': 'Ready!',

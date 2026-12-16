@@ -15,7 +15,7 @@
             <h1 class="brand">Pac-Man</h1>
         </header>
 
-        <section class="stats">
+        <section class="stats" id="stats">
             <div class="stat">
                 <span class="stat__label" data-i18n="hud.score"></span>
                 <span class="stat__value" id="score">0</span>
@@ -28,6 +28,10 @@
                 <span class="stat__label" data-i18n="hud.level"></span>
                 <span class="stat__value" id="level">1</span>
             </div>
+            <div class="stat stat--time" id="time-stat" hidden>
+                <span class="stat__label" data-i18n="hud.time"></span>
+                <span class="stat__value" id="time">0:00</span>
+            </div>
             <div class="stat stat--lives">
                 <span class="stat__label" data-i18n="hud.lives"></span>
                 <div class="lives" id="lives"></div>
@@ -36,6 +40,8 @@
 
         <section class="board" id="board">
             <canvas id="canvas" data-i18n-aria="hud.board"></canvas>
+
+            <div class="toast" id="toast" role="status" hidden></div>
 
             <div class="overlay" id="overlay">
                 <div class="card">
@@ -135,8 +141,6 @@
                 </div>
             </div>
         </section>
-
-        <div class="toast" id="toast" role="status" hidden></div>
 
         <nav class="dpad" data-i18n-aria="hud.touch">
             <button class="dpad__button dpad__button--up" data-direction="up" type="button" data-i18n-aria="dir.up">▲</button>

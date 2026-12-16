@@ -38,6 +38,9 @@ export function readTheme() {
             ambusher: color('--ghost-ambusher'),
             flanker: color('--ghost-flanker'),
             wanderer: color('--ghost-wanderer'),
+            rager: color('--ghost-rager'),
+            mirror: color('--ghost-mirror'),
+            immune: color('--ghost-immune'),
         },
     };
 }

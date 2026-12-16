@@ -172,8 +172,8 @@ Cada una se prueba jugando antes de empezar la siguiente.
 
 | # | Entrega | Contenido | Riesgo |
 |---|---|---|---|
-| 1 | Menú y opciones (**hecha**, en la rama `feat/menu-and-options`) | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
-| 2 | Modos y fantasmas | 4 modos, niveles con fantasmas nuevos | Medio (equilibrio) |
+| 1 | Menú y opciones (**hecha**) | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
+| 2 | Modos y fantasmas (**hecha**) | 4 modos, niveles con fantasmas nuevos | Medio (equilibrio) |
 | 3 | Skins | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
 | 4 | Estilo Bits y mapa | Sprites de píxeles, segundo mapa validado, resolución | **Alto** |
 
@@ -236,15 +236,22 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | Fecha | Decisión |
 |---|---|
 | 2026-12-16 | El plan se llama **v2** (la v1 es la del instituto; la reconstrucción con Phaser deja de contar como v2). |
-| 2026-12-16 | Entrega 1 hecha: menú principal, Jugar → Estilo → Modo, Opciones (sonido, idioma, tema, efectos, pantalla completa) y textos en español e inglés. Bits y los modos nuevos salen como "Próximamente". |
+| 2026-12-16 | Entrega 1 hecha: menú principal, Jugar → Estilo → Modo, Opciones (sonido, idioma, tema, efectos, pantalla completa) y textos en español e inglés. |
 | 2026-12-16 | El menú principal ocupa todo el tablero y tiene una escena animada (Pac-Man comiendo y persiguiendo fantasmas). |
 | 2026-12-16 | **El menú principal es de bits antiguos**: negro, fuente de píxeles, título estilo logo arcade, sprites de píxeles. Fuera el degradado y los destellos dorados. |
-
 | 2026-12-16 | **Todo el juego es arcade por defecto**: menús, marcador y partida. El estilo **Bits** pasa a ser el estilo de inicio y es jugable ya (laberinto hueco azul, puntos cuadrados, sprites de píxeles; de momento con el mapa actual 21×24). |
 | 2026-12-16 | **El estilo HD (el pastel de antes) se desbloquea** al llegar al **nivel 3**. Hasta entonces sale con candado ("Bloqueado · Nivel 3"). Se guarda el nivel más alto alcanzado (`pacman-unlocks`) y sale un aviso al conseguirlo. Skins y tema claro/oscuro solo existen en HD. |
 | 2026-12-16 | Permiso de Javier para ir subiendo, mergeando y creando issues en el repo sin pedirlo cada vez. |
+| 2026-12-16 | Entrega 2 hecha: modos **Contrarreloj** (90 s, +4 s por fantasma, +20 s por nivel, con reloj en el marcador), **Una vida** (1 vida, fantasmas +10 %, puntos ×2) y **Relajado** (5 vidas, fantasmas −20 %, sus niveles no cuentan para desbloquear). |
+| 2026-12-16 | Fantasmas por nivel: 2 al principio (Persigue, Embosca), Flanquea desde el nivel 3, Deambula 4, **Rabioso** 6 (hasta +40 % de velocidad al quedar pocos puntos y no descansa nunca), **Espejo** 8 (va a la casilla opuesta a Pac-Man) e **Inmune** 10 (las bolas de poder no lo asustan). En niveles altos salen antes de la casa. |
 
-### Pendiente de decidir por esa línea
+### Pendiente de decidir
+
+- La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.
+- Las skins no aplican en Bits todavía (issue #3); falta decidir si en Bits habrá skins de píxeles.
+- El nivel 3 para desbloquear HD es una primera suposición.
+- **Equilibrio** (solo se juzga jugando): velocidades de los modos, el +40 % del Rabioso y los niveles en los que entra cada fantasma. Todo está en `js/config.js` (`MODES`, `GHOST_TYPES`, `GHOST_RELEASE_MS`).
 
 ### Issues en GitHub
-Cada trozo pendiente tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 resto de pantallas en aspecto arcade, #8 opciones extra, #9 pruebas a mano.
+
+Cada trozo tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 pantallas en aspecto arcade (cerrada), #8 opciones extra, #9 pruebas a mano.

@@ -23,7 +23,8 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 - **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a soft pastel look with rounded shapes, skins and a light/dark theme. HD is locked at first and unlocks when you reach **level 3**.
 - **Animated main menu** in pixels: Pac-Man crosses the screen eating dots with four ghosts behind him, grabs a power pellet and chases them away.
 - **Options:** volume and mute, language (Spanish or English), theme, reduced effects and fullscreen.
-- **Chasing ghosts**: each one has its own personality (chase, ambush, flank, wander) and they alternate between chasing and scattering to their corners.
+- **Four modes:** Classic, **Time attack** (90 seconds, more time for every ghost you eat and every level), **One life** (faster ghosts and double points) and **Relaxed** (5 lives and slower ghosts).
+- **Chasing ghosts** with their own personalities (chase, ambush, flank, wander). You start with two and more join as you level up, including three nastier ones: a **rager** that speeds up as the dots run out, a **mirror** that comes at you from the opposite side, and an **immune** one that power pellets do not scare.
 - **Power pellets**: eat one and the ghosts get scared, so you can eat them for more points.
 - **Levels and fruit**: each level is faster, and a fruit shows up twice per level.
 - **Skins** in the HD style: Pac-Man (classic, cheese, cookie, watermelon, moon) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code.

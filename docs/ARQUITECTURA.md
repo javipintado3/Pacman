@@ -66,6 +66,12 @@ La página entera toma el aspecto del estilo elegido con `document.documentEleme
 - Skins y tema claro/oscuro solo existen en HD (en Bits sus controles se ocultan).
 - El menú principal es **siempre** arcade, sea cual sea el estilo elegido.
 
+## Modos y fantasmas
+
+- **Modos** (`MODES` en `config.js`): vidas, escala de velocidad de los fantasmas, escala de puntos y, solo en Contrarreloj, un `timer`. `game.mode` devuelve el modo de la partida y `game.timeLeftMs` el reloj (`null` si no hay). Al acabarse el tiempo, `timeUp()` termina la partida.
+- **Fantasmas por nivel:** `GHOST_TYPES` lista los tipos con el nivel en que entran y `ghostSetup(nivel)` devuelve los de ese nivel con su salida y su turno para salir de la casa. La IA de cada uno está en `ghostTarget` (`game.js`); el Rabioso acelera en `ghostSpeed` y el Inmune se salta el susto en `frightenGhosts`.
+- Sus colores son las variables CSS `--ghost-<tipo>`.
+
 ## El juego (js/game.js)
 
 Una clase `Game` con un **estado** (`status`):

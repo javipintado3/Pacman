@@ -23,6 +23,9 @@
     --ghost-ambusher: #6fd3b5;
     --ghost-flanker: #a99af0;
     --ghost-wanderer: #ffb26b;
+    --ghost-rager: #e5484d;
+    --ghost-mirror: #e08bf0;
+    --ghost-immune: #7a7f99;
 
     --accent: #6c7bf0;
     --font: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -118,6 +121,18 @@ body {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
+}
+
+.stats--timed {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.stat[hidden] {
+    display: none;
+}
+
+.stat__value--low {
+    color: var(--pellet);
 }
 
 .stat {
@@ -691,6 +706,9 @@ body {
     --ghost-ambusher: #ffb8ff;
     --ghost-flanker: #00ffff;
     --ghost-wanderer: #ffb852;
+    --ghost-rager: #ff6a00;
+    --ghost-mirror: #9d5cff;
+    --ghost-immune: #39ff14;
     --accent: #ffff00;
     --font: "Press Start 2P", "Courier New", monospace;
 }
@@ -839,7 +857,7 @@ body {
 /* Unlock message over the board */
 
 .toast {
-    position: fixed;
+    position: absolute;
     top: 12px;
     left: 50%;
     z-index: 10;
