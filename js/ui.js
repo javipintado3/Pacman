@@ -3,6 +3,7 @@
 import { MODES, STYLES } from './config.js';
 import { applyTranslations, getLang, setLang, t } from './i18n.js';
 import { createMenuScene } from './menu-scene.js';
+import { createMenuSceneHd } from './menu-scene-hd.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhostSkin, paintPacmanSkin, readTheme } from './render.js';
 import { getBest, getLastRun } from './records.js';
 import { isUnlocked, ruleOf } from './unlocks.js';
@@ -11,7 +12,8 @@ const SKINS_KEY = 'pacman-skins';
 const THEME_KEY = 'pacman-theme';
 const OPTIONS_KEY = 'pacman-options';
 const SWIPE_MIN_DISTANCE = { low: 50, normal: 30, high: 16 };
-const RESET_KEYS = ['pacman-best-scores', 'pacman-best-score', 'pacman-last-run', 'pacman-unlocks', 'pacman-skins'];
+const STYLE_KEY = 'pacman-style';
+const RESET_KEYS = [STYLE_KEY, 'pacman-best-scores', 'pacman-best-score', 'pacman-last-run', 'pacman-unlocks', 'pacman-skins'];
 const RESET_CONFIRM_MS = 4000;
 const TOAST_MS = 4000;
 const DEFAULT_STYLE = 'bits';
@@ -25,7 +27,7 @@ const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', skins: 'o
 const element = (id) => document.getElementById(id);
 
 // What the game does when the player presses a menu button. The game fills these in with `ui.init`.
-const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {} };
+const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {}, switchStyle() {}, isPlaying: () => false };
 
 let currentScreen = 'menu';
 let menuScene = null;
@@ -134,8 +136,25 @@ export const ui = {
     // The whole page takes the look of the chosen style: 'bits' (old arcade) or 'hd' (soft pastel).
     setStyle(style) {
         document.documentElement.dataset.style = style;
+        localStorage.setItem(STYLE_KEY, style);
         actions.themeChanged();
         renderPreviews();
+        ui.refreshStyleSwitch();
+        if (currentScreen === 'menu') {
+            ui.showScreen('menu');
+        }
+    },
+
+    // Marks the style in use in the top bar and locks the ones that are not unlocked yet.
+    refreshStyleSwitch() {
+        document.querySelectorAll('[data-style-pick]').forEach((button) => {
+            const id = button.dataset.stylePick;
+            const isLocked = !isUnlocked('style', id);
+            button.disabled = isLocked;
+            button.textContent = isLocked ? `${t(`style.${id}.name`)} 🔒` : t(`style.${id}.name`);
+            button.title = isLocked ? t('locked', { n: ruleOf('style', id).level }) : '';
+            button.setAttribute('aria-pressed', String(document.documentElement.dataset.style === id));
+        });
     },
 
     // A short message over the board, e.g. when something gets unlocked.
@@ -158,7 +177,9 @@ export const ui = {
         });
         renderScreen(name);
         element('overlay').classList.remove('overlay--hidden');
-        element('overlay').classList.toggle('overlay--menu', name === 'menu');
+        const isHd = document.documentElement.dataset.style === 'hd';
+        element('overlay').classList.toggle('overlay--menu', name === 'menu' && !isHd);
+        element('overlay').classList.toggle('overlay--menu-hd', name === 'menu' && isHd);
         if (name === 'menu') {
             menuScene.start(() => ui.options.effects === 'reduced');
         } else {
@@ -186,21 +207,38 @@ export const ui = {
 
     init(handlers) {
         Object.assign(actions, handlers);
-        menuScene = createMenuScene(element('menu-scene'));
+        // Two animations share the same canvas; the one of the style in use is the one that plays.
+        const sceneBits = createMenuScene(element('menu-scene'));
+        const sceneHd = createMenuSceneHd(element('menu-scene'), () => ui.skins);
+        const current = () => (document.documentElement.dataset.style === 'hd' ? sceneHd : sceneBits);
+        menuScene = {
+            render: (seconds) => current().render(seconds),
+            start: (frozen) => {
+                (current() === sceneHd ? sceneBits : sceneHd).stop();
+                current().start(frozen);
+            },
+            stop: () => {
+                sceneBits.stop();
+                sceneHd.stop();
+            },
+        };
         ui.scene = menuScene;
 
         if (savedTheme() !== 'system') {
             document.documentElement.dataset.theme = savedTheme();
         }
 
-        document.documentElement.dataset.style = getLastRun()?.style ?? DEFAULT_STYLE;
+        const saved = [localStorage.getItem(STYLE_KEY), getLastRun()?.style, DEFAULT_STYLE].find((id) => id in STYLES && isUnlocked('style', id));
+        document.documentElement.dataset.style = saved;
         actions.themeChanged();
 
         bindMenu();
+        bindStyleSwitch();
         bindOptions();
         buildSkinPicker();
         applyTranslations();
         renderPreviews();
+        ui.refreshStyleSwitch();
         ui.showScreen('menu');
     },
 };
@@ -287,6 +325,33 @@ function renderLastRun() {
 
 // --- Buttons -----------------------------------------------------------------------
 
+// The Bits / HD buttons in the top bar. During a game the first press only asks, because the
+// switch starts a new game (records and mazes depend on the style).
+function bindStyleSwitch() {
+    let askedAbout = null;
+    let askTimer = null;
+    document.querySelectorAll('[data-style-pick]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const id = button.dataset.stylePick;
+            button.blur();
+            if (document.documentElement.dataset.style === id) {
+                return;
+            }
+            if (actions.isPlaying() && askedAbout !== id) {
+                askedAbout = id;
+                ui.toast(t('style.switch.confirm'));
+                clearTimeout(askTimer);
+                askTimer = setTimeout(() => {
+                    askedAbout = null;
+                }, RESET_CONFIRM_MS);
+                return;
+            }
+            askedAbout = null;
+            actions.switchStyle(id);
+        });
+    });
+}
+
 function bindMenu() {
     element('menu-play').addEventListener('click', () => ui.showScreen('style'));
     element('menu-options').addEventListener('click', () => ui.showScreen('options'));
@@ -359,6 +424,7 @@ function bindOptions() {
         setLang(value);
         applyTranslations();
         buildSkinPicker();
+        ui.refreshStyleSwitch();
         renderPreviews();
         renderScreen(currentScreen);
     });

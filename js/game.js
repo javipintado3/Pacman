@@ -151,6 +151,7 @@ class Game {
         );
         if (messages.length > 0) {
             ui.toast(messages.join(' · '));
+            ui.refreshStyleSwitch();
         }
     }
 
@@ -219,6 +220,20 @@ class Game {
         ui.hideOverlay();
     }
 
+    // True while a game is running, so switching style would lose it.
+    isPlaying() {
+        return ['playing', 'dying', 'clear'].includes(this.status);
+    }
+
+    // The style button of the top bar: in the menus it only changes the look; in a game it starts a new one.
+    switchStyle(style) {
+        if (this.isPlaying()) {
+            this.start({ style, mode: this.run.mode });
+        } else {
+            ui.setStyle(style);
+        }
+    }
+
     // Gives up the current game and goes back to the main menu.
     toMenu() {
         this.paused = false;
@@ -236,7 +251,7 @@ class Game {
     }
 
     refreshTheme() {
-        view.setRenderStyle(this.run.style);
+        view.setRenderStyle(document.documentElement.dataset.style ?? this.run.style);
         this.theme = view.readTheme();
         view.resetRenderCache();
     }
@@ -775,6 +790,8 @@ ui.init({
     restart: () => game.start(),
     toMenu: () => game.toMenu(),
     themeChanged: () => game.refreshTheme(),
+    switchStyle: (style) => game.switchStyle(style),
+    isPlaying: () => game.isPlaying(),
 });
 ui.onSteer((direction) => game.steer(direction));
 
