@@ -3,6 +3,21 @@
 A browser version of the classic **Pac-Man**, built with **JavaScript** and **Phaser 3**.
 It started as a project for my vocational degree (HLC) when I was taking my first steps in programming, and I have since reworked it.
 
+## Versions
+
+| Version | What it is |
+|---|---|
+| [v1.0.0](https://github.com/javipintado3/Pacman/tree/v1.0.0) | The original school project, kept as it was. |
+| **v2.0.0** (this one) | Rebuilt as one responsive page with HUD, lives and overlays. |
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/menu.jpg" alt="Menu" width="32%" />
+  <img src="docs/screenshots/game.jpg" alt="Game" width="32%" />
+  <img src="docs/screenshots/game-over.jpg" alt="Game over" width="32%" />
+</p>
+
 ## Features
 
 - Responsive board: it fits any screen size.
