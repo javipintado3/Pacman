@@ -113,6 +113,9 @@ const SPOTS = {
     watermelon: [[5, 6], [4, 8], [7, 5], [6, 9]],
     moon: [[4, 4], [5, 4], [4, 5], [8, 8], [9, 8], [6, 10]],
     modern: [[4, 3], [5, 3], [3, 4], [4, 4]],
+    pizza: [[4, 4], [5, 4], [8, 8], [9, 8], [4, 9], [8, 3]],
+    galaxy: [[3, 4], [8, 3], [9, 9], [5, 10], [4, 7], [10, 6]],
+    gold: [[4, 3], [5, 3], [3, 4], [4, 4], [4, 5]],
 };
 
 // Colour of one pixel of a Pac-Man skin. Rings and spots are read from the distance to the centre.
@@ -132,6 +135,12 @@ export function pacmanPixelColor(skinKey, x, y, theme) {
             return isSpot ? '#b0b0cc' : '#e8e8f2';
         case 'modern':
             return isSpot ? '#fffbe0' : radius > 5.6 ? '#d9a300' : '#ffe14d';
+        case 'pizza':
+            return isSpot ? '#d62828' : radius > 5.8 ? '#c98a2b' : '#f4c04a';
+        case 'galaxy':
+            return isSpot ? '#ffffff' : radius > 5.6 ? '#241a66' : '#3d2e9e';
+        case 'gold':
+            return isSpot ? '#fffbe0' : radius > 5.6 ? '#b8860b' : '#ffd700';
         default:
             return theme.pacman;
     }
@@ -149,6 +158,12 @@ const GHOST_PIXEL_SKINS = {
     robot: {
         square: true,
         extras: [[6, 0, '#cfd3e8'], [7, 0, '#cfd3e8'], [6, 1, '#cfd3e8'], [7, 1, '#cfd3e8'], [1, 10, '#cfd3e8'], [12, 10, '#cfd3e8']],
+    },
+    skull: {
+        extras: [[4, 10, '#ffffff'], [6, 10, '#ffffff'], [8, 10, '#ffffff'], [3, 4, '#111111'], [4, 4, '#111111'], [9, 4, '#111111'], [10, 4, '#111111'], [6, 7, '#111111'], [7, 7, '#111111']],
+    },
+    flame: {
+        extras: [[3, 0, '#ff9f1c'], [4, 0, '#ff9f1c'], [6, 0, '#ffd23f'], [7, 0, '#ffd23f'], [9, 0, '#ff9f1c'], [10, 0, '#ff9f1c'], [5, 1, '#ff9f1c'], [8, 1, '#ff9f1c']],
     },
     pumpkin: {
         extras: [

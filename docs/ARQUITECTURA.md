@@ -72,7 +72,7 @@ La página entera toma el aspecto del estilo elegido con `document.documentEleme
 
 ## Desbloqueos
 
-`unlocks.js` guarda el nivel más alto alcanzado (en total y por modo) y decide qué está abierto. Las reglas están en `config.js`: `unlockLevel` en cada estilo y `SKIN_UNLOCKS` para las skins (`level`, `mode` opcional y `needsAll`). `recordLevel(nivel, modo)` devuelve lo que se acaba de desbloquear para avisar con `ui.toast`. Los modos con `countsForUnlocks: false` (Relajado) no desbloquean nada.
+`unlocks.js` guarda el nivel más alto alcanzado (en total y por modo) y decide qué está abierto. Las reglas están en `config.js`: `unlockLevel` en cada estilo y `SKIN_UNLOCKS` para las skins (`level`, `mode` opcional y `needsAll`). `recordLevel(nivel, modo)` devuelve lo que se acaba de desbloquear para avisar con `ui.toast`. Las skins también pueden abrirse con un **desafío** (`challenge` en `SKIN_UNLOCKS`, datos en `CHALLENGES`): el juego llama a `completeChallenge(id)` y `unlocks.js` lo guarda en `done`. Los modos con `countsForUnlocks: false` (Relajado) no desbloquean nada.
 
 ## Modos y fantasmas
 

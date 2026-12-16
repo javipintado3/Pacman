@@ -179,10 +179,12 @@ export function drawDots(ctx, theme, dots, time) {
 // Every skin paints inside the Pac-Man wedge (already clipped), so the mouth always shows.
 
 export const PACMAN_SKINS = {
-    classic: {        fill: (theme) => theme.pacman,
+    classic: {
+        fill: (theme) => theme.pacman,
         decorate: () => {},
     },
-    cheese: {        fill: () => '#ffd45c',
+    cheese: {
+        fill: () => '#ffd45c',
         decorate: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#f2b73a';
             for (const [x, y, size] of [[-0.35, -0.3, 0.16], [0.3, 0.3, 0.19], [0.38, -0.42, 0.11], [-0.42, 0.4, 0.13], [0, 0.05, 0.09]]) {
@@ -192,7 +194,8 @@ export const PACMAN_SKINS = {
             }
         },
     },
-    cookie: {        fill: () => '#e0a96d',
+    cookie: {
+        fill: () => '#e0a96d',
         decorate: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#5d3b2a';
             for (const [x, y, angle] of [[-0.4, -0.25, 0.4], [0.3, -0.45, -0.3], [0.35, 0.3, 0.9], [-0.3, 0.42, -0.6], [0.0, 0.05, 0.2]]) {
@@ -202,7 +205,8 @@ export const PACMAN_SKINS = {
             }
         },
     },
-    watermelon: {        fill: () => '#ff6f7d',
+    watermelon: {
+        fill: () => '#ff6f7d',
         decorate: (ctx, cx, cy, r) => {
             ctx.strokeStyle = '#5cc98a';
             ctx.lineWidth = r * 0.2;
@@ -217,7 +221,8 @@ export const PACMAN_SKINS = {
             }
         },
     },
-    moon: {        fill: () => '#e8ebf7',
+    moon: {
+        fill: () => '#e8ebf7',
         decorate: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#ccd2ea';
             for (const [x, y, size] of [[-0.35, -0.3, 0.2], [0.35, 0.25, 0.15], [0.1, -0.5, 0.1], [-0.25, 0.4, 0.12]]) {
@@ -225,6 +230,42 @@ export const PACMAN_SKINS = {
                 ctx.arc(cx + x * r, cy + y * r, size * r, 0, FULL_CIRCLE);
                 ctx.fill();
             }
+        },
+    },
+    pizza: {
+        fill: () => '#f4c04a',
+        decorate: (ctx, cx, cy, r) => {
+            ctx.fillStyle = '#d62828';
+            for (const [x, y] of [[-0.4, -0.3], [0.2, -0.5], [0.4, 0.3], [-0.3, 0.4], [0.05, 0.05]]) {
+                ctx.beginPath();
+                ctx.arc(cx + x * r, cy + y * r, r * 0.14, 0, FULL_CIRCLE);
+                ctx.fill();
+            }
+        },
+    },
+    galaxy: {
+        fill: () => '#3d2e9e',
+        decorate: (ctx, cx, cy, r) => {
+            ctx.fillStyle = '#ffffff';
+            for (const [x, y, size] of [[-0.4, -0.35, 0.07], [0.35, -0.5, 0.05], [0.45, 0.25, 0.08], [-0.25, 0.45, 0.05], [0.0, 0.0, 0.04], [-0.55, 0.1, 0.04]]) {
+                ctx.beginPath();
+                ctx.arc(cx + x * r, cy + y * r, size * r, 0, FULL_CIRCLE);
+                ctx.fill();
+            }
+        },
+    },
+    gold: {
+        fill: () => '#ffd700',
+        decorate: (ctx, cx, cy, r) => {
+            const shine = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
+            shine.addColorStop(0, 'rgba(255, 255, 255, 0.75)');
+            shine.addColorStop(0.35, 'rgba(255, 255, 255, 0)');
+            shine.addColorStop(0.7, 'rgba(184, 134, 11, 0)');
+            shine.addColorStop(1, 'rgba(184, 134, 11, 0.55)');
+            ctx.fillStyle = shine;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, FULL_CIRCLE);
+            ctx.fill();
         },
     },
     modern: {
@@ -334,11 +375,13 @@ function roundEyes(ctx, theme, cx, cy, radius, dir) {
 }
 
 export const GHOST_SKINS = {
-    classic: {        body: wavyBody,
+    classic: {
+        body: wavyBody,
         eyes: roundEyes,
         extras: () => {},
     },
-    cat: {        behind: (ctx, cx, cy, r, color) => {
+    cat: {
+        behind: (ctx, cx, cy, r, color) => {
             ctx.fillStyle = color;
             ctx.strokeStyle = color;
             ctx.lineWidth = 5;
@@ -377,7 +420,8 @@ export const GHOST_SKINS = {
             ctx.stroke();
         },
     },
-    bubble: {        body: (ctx, cx, cy, r) => {
+    bubble: {
+        body: (ctx, cx, cy, r) => {
             ctx.globalAlpha = 0.88;
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, FULL_CIRCLE);
@@ -392,7 +436,8 @@ export const GHOST_SKINS = {
             ctx.fill();
         },
     },
-    robot: {        behind: (ctx, cx, cy, r, color) => {
+    robot: {
+        behind: (ctx, cx, cy, r, color) => {
             ctx.strokeStyle = color;
             ctx.lineWidth = 3;
             ctx.lineCap = 'round';
@@ -432,7 +477,57 @@ export const GHOST_SKINS = {
             ctx.stroke();
         },
     },
-    pumpkin: {        behind: (ctx, cx, cy, r) => {
+    skull: {
+        body: wavyBody,
+        eyes: (ctx, theme, cx, cy, r, dir) => {
+            for (const side of [-1, 1]) {
+                const ex = cx + side * r * 0.4;
+                ctx.fillStyle = '#16171f';
+                ctx.beginPath();
+                ctx.ellipse(ex, cy - r * 0.12, r * 0.27, r * 0.33, 0, 0, FULL_CIRCLE);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(ex + dir.dx * r * 0.08, cy - r * 0.12 + dir.dy * r * 0.08, r * 0.07, 0, FULL_CIRCLE);
+                ctx.fill();
+            }
+        },
+        extras: (ctx, cx, cy, r) => {
+            ctx.fillStyle = '#16171f';
+            ctx.beginPath();
+            ctx.moveTo(cx - r * 0.09, cy + r * 0.22);
+            ctx.lineTo(cx + r * 0.09, cy + r * 0.22);
+            ctx.lineTo(cx, cy + r * 0.07);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(22, 23, 31, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            for (const x of [-0.3, -0.1, 0.1, 0.3]) {
+                ctx.moveTo(cx + x * r, cy + r * 0.42);
+                ctx.lineTo(cx + x * r, cy + r * 0.6);
+            }
+            ctx.stroke();
+        },
+    },
+    flame: {
+        behind: (ctx, cx, cy, r) => {
+            for (const [x, h, color] of [[-0.55, 0.55, '#ff9f1c'], [-0.15, 0.85, '#ffd23f'], [0.3, 0.7, '#ff9f1c'], [0.6, 0.45, '#ff6b35']]) {
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(cx + (x - 0.2) * r, cy - r * 0.6);
+                ctx.quadraticCurveTo(cx + (x - 0.05) * r, cy - r * (0.6 + h * 0.6), cx + x * r, cy - r * (0.7 + h));
+                ctx.quadraticCurveTo(cx + (x + 0.1) * r, cy - r * (0.6 + h * 0.5), cx + (x + 0.2) * r, cy - r * 0.6);
+                ctx.closePath();
+                ctx.fill();
+            }
+        },
+        body: wavyBody,
+        eyes: roundEyes,
+        extras: () => {},
+    },
+    pumpkin: {
+        behind: (ctx, cx, cy, r) => {
             ctx.fillStyle = '#5cc98a';
             roundedRect(ctx, cx - r * 0.1, cy - r * 1.18, r * 0.2, r * 0.3, 3);
             ctx.fill();
