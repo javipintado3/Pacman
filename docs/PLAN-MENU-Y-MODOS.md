@@ -260,6 +260,7 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Controles fuera del menú y configurables** (petición de Javier): se quita el texto de controles del menú principal. Un botón **?** en la esquina inferior abre un panel con las teclas (y se pausa la partida si estaba en marcha). En Opciones hay una pantalla **Controles** donde se cambia cada tecla (dos por acción), con restaurar; ahí también están ahora las flechas táctiles, la sensibilidad y la vibración. Si una tecla ya estaba usada, se le quita a la otra acción. |
 | 2026-12-16 | **Cómo se desbloquea HD, explicado** (petición de Javier): en la pantalla de estilo y al pulsar el HD con candado de la barra superior se muestra "llega al nivel 3 en cualquier modo (Relajado no cuenta). Tu mejor nivel: N". |
 | 2026-12-16 | **Mismo tamaño de casilla en todos los mapas** (petición de Javier: HD más chico, como el antiguo): el lienzo se muestra con la casilla del mapa más grande, así que el mapa garden de HD se ve más pequeño. |
+| 2026-12-16 | **Arreglos de móvil** (Javier: "en móvil se ve raro"): en pantallas de hasta 700 px cada mapa usa todo el ancho del tablero (el "mismo tamaño de casilla" solo vale en ordenador, porque en móvil dejaba el mapa diminuto); el fantasma del menú HD entra con degradado en vez de cortarse; las cifras y la ayuda de HD usan la letra normal. |
 
 ### Pendiente de decidir
 
