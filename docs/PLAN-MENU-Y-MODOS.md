@@ -1,6 +1,6 @@
 # Plan v2: menú, estilos Bits/HD, modos y opciones
 
-Documento de decisión. **No hay código hecho todavía.** Cada apartado acaba con una recomendación y, donde hace falta, una pregunta abierta. Cuando se decida, este documento pasa a ser la especificación.
+Documento de decisión. **Documento vivo:** se actualiza según se decide y se construye (ver el apartado 12). Cada apartado acaba con una recomendación y, donde hace falta, una pregunta abierta. Cuando se decida, este documento pasa a ser la especificación.
 
 Objetivo: que el juego dé ganas de volver a jugar. Palancas: **dos estilos** (Bits y HD) con mapa propio, **modos** de juego, **progreso** (skins con candado) y **fantasmas** cada vez más duros.
 
@@ -22,7 +22,8 @@ Dos botones, nada más. Todo lo que es "cómo quiero jugar" va en **Jugar**; tod
 
 ## 2. Menú principal
 
-- Título `Pac-Man` con el Pac-Man animado comiendo puntos de fondo (decoración, sin coste de reglas).
+- **Aspecto arcade de bits antiguos** (decidido): pantalla grande, fondo negro, fuente de píxeles (Press Start 2P), título amarillo con contorno rojo y sombra azul como el logo clásico, botones con borde azul y flecha parpadeante, y un efecto suave de líneas de monitor. Sin filtros dorados ni degradados.
+- **Escena animada** en píxeles: Pac-Man cruza comiendo puntos con los cuatro fantasmas detrás, se come la bola de poder, da la vuelta y los persigue (200, 400, 800, 1600).
 - Botón grande `Jugar` y botón `Opciones`.
 - Debajo, una línea con lo último jugado y su récord: `Bits · Clásico — Récord 1240`, pulsable para empezar directo con eso.
 
@@ -171,7 +172,7 @@ Cada una se prueba jugando antes de empezar la siguiente.
 
 | # | Entrega | Contenido | Riesgo |
 |---|---|---|---|
-| 1 | Menú y opciones | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
+| 1 | Menú y opciones (**hecha**, en la rama `feat/menu-and-options`) | Pantallas, Jugar → Estilo → Modo, Opciones (sonido, tema, idioma) y diccionario de textos | Bajo |
 | 2 | Modos y fantasmas | 4 modos, niveles con fantasmas nuevos | Medio (equilibrio) |
 | 3 | Skins | Candados, Moderno, tarjetas bonitas y animadas | Bajo |
 | 4 | Estilo Bits y mapa | Sprites de píxeles, segundo mapa validado, resolución | **Alto** |
@@ -225,3 +226,20 @@ Heredado del diseño minimalista (v2) y sin probar a mano: móvil real (deslizar
 | D | Coste del Pac-Man Moderno | D1: nivel 12 en Clásico + todas las demás |
 | E | Modos en los que cuentan niveles | E1: todos menos Relajado |
 | F | Orden de entregas | F1: Bits al final |
+
+---
+
+## 12. Registro de cambios y decisiones
+
+Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
+
+| Fecha | Decisión |
+|---|---|
+| 2026-12-16 | El plan se llama **v2** (la v1 es la del instituto; la reconstrucción con Phaser deja de contar como v2). |
+| 2026-12-16 | Entrega 1 hecha: menú principal, Jugar → Estilo → Modo, Opciones (sonido, idioma, tema, efectos, pantalla completa) y textos en español e inglés. Bits y los modos nuevos salen como "Próximamente". |
+| 2026-12-16 | El menú principal ocupa todo el tablero y tiene una escena animada (Pac-Man comiendo y persiguiendo fantasmas). |
+| 2026-12-16 | **El menú principal es de bits antiguos**: negro, fuente de píxeles, título estilo logo arcade, sprites de píxeles. Fuera el degradado y los destellos dorados. |
+
+### Pendiente de decidir por esa línea
+- El resto de pantallas del menú (estilo, modo, opciones, skins) siguen con el aspecto suave HD. ¿Pasarlas también al aspecto arcade? Tienen texto más largo, así que habría que cuidar la legibilidad con la fuente de píxeles.
+- La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.

@@ -140,7 +140,7 @@ export const ui = {
 
     init(handlers) {
         Object.assign(actions, handlers);
-        menuScene = createMenuScene(element('menu-scene'), () => ui.skins);
+        menuScene = createMenuScene(element('menu-scene'));
         ui.scene = menuScene;
 
         if (savedTheme() !== 'system') {
@@ -268,7 +268,6 @@ function applyTheme(value) {
         document.documentElement.dataset.theme = value;
     }
     actions.themeChanged();
-    menuScene.refreshTheme();
     renderPreviews();
 }
 
@@ -310,7 +309,6 @@ function bindOptions() {
     document.addEventListener('fullscreenchange', syncOptions);
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         actions.themeChanged();
-        menuScene.refreshTheme();
         renderPreviews();
     });
 }

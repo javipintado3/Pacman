@@ -1,55 +1,146 @@
-// The animation on the main menu: Pac-Man runs across eating dots with four ghosts behind him,
-// grabs a power pellet, turns around and chases them away. It repeats forever.
+// The animation on the main menu, in the look of the old arcade: Pac-Man runs across eating dots with
+// four ghosts behind him, grabs a power pellet, turns around and chases them away. It repeats forever.
+// The canvas is tiny and scaled up without smoothing, and every sprite is built pixel by pixel.
 // Everything is a function of time, so a frame can be drawn for any moment (handy for testing).
 
 import { GHOST_POINTS } from './config.js';
-import { paintGhost, paintPacman, readTheme } from './render.js';
 
-const GHOST_IDS = ['chaser', 'ambusher', 'flanker', 'wanderer'];
-const FULL_CIRCLE = Math.PI * 2;
+const SPRITE = 14; // sprites are 14 x 14 pixels
+const COLORS = {
+    pacman: '#ffff00',
+    dot: '#ffb8ae',
+    scared: '#2121ff',
+    white: '#ffffff',
+    ghosts: ['#ff0000', '#ffb8ff', '#00ffff', '#ffb852'],
+};
 
-// Speeds in "pixels per second", relative to the lane speed `v`.
-const CHASE_SPEED = 1; // Pac-Man and the ghosts while the ghosts hunt him
+// Speeds in "art pixels per second", relative to the lane speed.
+const CHASE_SPEED = 1;
 const REVENGE_PAC_SPEED = 1.8;
 const SCARED_GHOST_SPEED = 0.5;
 const EATEN_GHOST_SPEED = 2.5;
 const PAUSE_SECONDS = 0.8;
 const SCORE_SECONDS = 0.9;
-// When the menu is shown with reduced effects, the scene stays frozen at a pose that looks good.
+// With reduced effects the scene stays frozen at a pose that looks good.
 const FROZEN_AT_SECONDS = 2.2;
 
-export function createMenuScene(canvas, getSkins) {
+// --- Pixel sprites -------------------------------------------------------------------
+
+// Pac-Man: a disc with a wedge cut out in the direction he faces. `open` is the half-angle of the mouth.
+function pacmanPixels(open, facing) {
+    const pixels = [];
+    const center = (SPRITE - 1) / 2;
+    for (let y = 0; y < SPRITE; y++) {
+        for (let x = 0; x < SPRITE; x++) {
+            const dx = (x - center) * facing;
+            const dy = y - center;
+            const insideDisc = dx * dx + dy * dy <= 6.6 * 6.6;
+            const inMouth = open > 0 && dx > 0 && Math.abs(Math.atan2(dy, dx)) < open;
+            if (insideDisc && !inMouth) {
+                pixels.push([x, y]);
+            }
+        }
+    }
+    return pixels;
+}
+
+// A ghost: round head, straight sides and a zig-zag bottom that alternates between two frames.
+function ghostBodyPixels(feetFrame) {
+    const pixels = [];
+    const center = (SPRITE - 1) / 2;
+    for (let y = 0; y < SPRITE; y++) {
+        for (let x = 0; x < SPRITE; x++) {
+            const dx = x - center;
+            const dy = y - center;
+            const inHead = y > center ? true : dx * dx + dy * dy <= 6.9 * 6.9;
+            const phase = (x + feetFrame * 2) % 4;
+            const isNotch = (y === SPRITE - 1 && phase < 2) || (y === SPRITE - 2 && phase === 0);
+            if (inHead && !isNotch) {
+                pixels.push([x, y]);
+            }
+        }
+    }
+    return pixels;
+}
+
+const PACMAN_FRAMES = [0, 0.5, 0.95, 0.5].map((open) => pacmanPixels(open, 1));
+const PACMAN_FRAMES_LEFT = [0, 0.5, 0.95, 0.5].map((open) => pacmanPixels(open, -1));
+const GHOST_BODIES = [ghostBodyPixels(0), ghostBodyPixels(1)];
+
+// Tiny 3 x 5 digits for the points that pop up when a ghost is eaten.
+const DIGITS = {
+    0: ['111', '101', '101', '101', '111'],
+    1: ['010', '110', '010', '010', '111'],
+    2: ['111', '001', '111', '100', '111'],
+    4: ['101', '101', '111', '001', '001'],
+    6: ['111', '100', '111', '101', '111'],
+    8: ['111', '101', '111', '101', '111'],
+};
+
+export function createMenuScene(canvas) {
     const ctx = canvas.getContext('2d');
-    let theme = readTheme();
     let frameRequest = null;
     let elapsed = 0;
     let lastFrame = 0;
     let isFrozen = () => false;
 
-    // Sizes everything from the canvas, so the lane fits phones and wide screens alike.
-    function measure() {
-        const ratio = window.devicePixelRatio || 1;
-        const width = canvas.clientWidth;
-        const height = canvas.clientHeight;
-        if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-            canvas.width = Math.round(width * ratio);
-            canvas.height = Math.round(height * ratio);
+    const plot = (pixels, left, top, color) => {
+        ctx.fillStyle = color;
+        for (const [x, y] of pixels) {
+            ctx.fillRect(left + x, top + y, 1, 1);
         }
-        const radius = Math.max(14, Math.min(height * 0.3, width / 18, 46));
-        return { ratio, width, height, radius };
+    };
+    const rect = (x, y, width, height, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(x), Math.round(y), width, height);
+    };
+
+    function drawGhost(x, y, colorIndex, mode, direction, time) {
+        const left = Math.round(x - SPRITE / 2);
+        const top = Math.round(y - SPRITE / 2);
+        const frame = Math.floor(time * 6) % 2;
+
+        if (mode !== 'eaten') {
+            plot(GHOST_BODIES[frame], left, top, mode === 'scared' ? COLORS.scared : COLORS.ghosts[colorIndex]);
+        }
+
+        if (mode === 'scared') {
+            rect(left + 4, top + 5, 2, 2, COLORS.white);
+            rect(left + 8, top + 5, 2, 2, COLORS.white);
+            for (const mouthX of [2, 4, 6, 8]) {
+                rect(left + 1 + mouthX, top + 10 + ((mouthX / 2) % 2), 2, 1, COLORS.white);
+            }
+            return;
+        }
+
+        const shift = direction > 0 ? 1 : 0;
+        for (const eyeX of [3, 8]) {
+            rect(left + eyeX, top + 4, 3, 4, COLORS.white);
+            rect(left + eyeX + shift, top + 5, 2, 2, COLORS.scared);
+        }
     }
 
     function render(time) {
-        const { ratio, width, height, radius } = measure();
-        if (width === 0 || height === 0) {
+        const cssWidth = canvas.clientWidth;
+        const cssHeight = canvas.clientHeight;
+        if (cssWidth === 0 || cssHeight === 0) {
             return;
         }
-        const skins = getSkins();
-        const laneY = height / 2;
+
+        // One art pixel is several screen pixels: bigger on big screens, but the lane must still fit.
+        const pixelSize = Math.max(2, Math.min(6, Math.floor(cssHeight / 18), Math.round(cssWidth / 110)));
+        const width = Math.floor(cssWidth / pixelSize);
+        const height = Math.floor(cssHeight / pixelSize);
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        const laneY = Math.floor(height / 2);
         const speed = width / 5;
-        const pelletX = width - radius * 2.2;
-        const startX = -radius * 3;
-        const gaps = GHOST_IDS.map((_, index) => radius * (2.7 + 2.4 * index));
+        const pelletX = width - SPRITE;
+        const startX = -SPRITE * 1.5;
+        const gaps = GHOST_POINTS.map((_, index) => SPRITE * (1.4 + 1.25 * index));
         const closingSpeed = (REVENGE_PAC_SPEED - SCARED_GHOST_SPEED) * speed;
 
         const chaseSeconds = (pelletX - startX) / (CHASE_SPEED * speed);
@@ -58,94 +149,75 @@ export function createMenuScene(canvas, getSkins) {
         const cycle = chaseSeconds + revengeSeconds + PAUSE_SECONDS;
         const t = time % cycle;
         const isChasing = t < chaseSeconds;
+        const isRunning = t < chaseSeconds + revengeSeconds;
         const revengeTime = t - chaseSeconds;
 
-        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.clearRect(0, 0, width, height);
 
-        // Pac-Man's position and direction.
-        let pacX;
-        let facing;
-        let pacVisible = true;
-        if (isChasing) {
-            pacX = startX + CHASE_SPEED * speed * t;
-            facing = 0;
-        } else {
-            pacX = pelletX - REVENGE_PAC_SPEED * speed * revengeTime;
-            facing = Math.PI;
-            pacVisible = pacX > startX;
-        }
+        const pacX = isChasing ? startX + CHASE_SPEED * speed * t : pelletX - REVENGE_PAC_SPEED * speed * revengeTime;
+        const facing = isChasing ? 1 : -1;
 
-        // Dots lie along the lane and vanish as Pac-Man passes; they come back on the next lap.
-        const dotSpacing = radius * 1.5;
-        ctx.fillStyle = theme.dot;
-        for (let x = radius * 1.2; x < pelletX - radius; x += dotSpacing) {
-            if (isChasing && x >= pacX) {
-                ctx.beginPath();
-                ctx.arc(x, laneY, radius * 0.13, 0, FULL_CIRCLE);
-                ctx.fill();
+        // Dots along the lane vanish as Pac-Man passes; they come back on the next lap.
+        if (isChasing) {
+            for (let x = SPRITE; x < pelletX - SPRITE / 2; x += 8) {
+                if (x >= pacX) {
+                    rect(x, laneY - 1, 2, 2, COLORS.dot);
+                }
+            }
+            // The power pellet blinks until he eats it.
+            if (pacX < pelletX && Math.floor(time * 4) % 2 === 0) {
+                rect(pelletX - 3, laneY - 3, 6, 6, COLORS.dot);
             }
         }
 
-        // The power pellet pulses until he eats it.
-        if (isChasing && pacX < pelletX) {
-            const pulse = radius * (0.34 + 0.05 * Math.sin(time * 7));
-            ctx.globalAlpha = 0.28;
-            ctx.fillStyle = theme.pellet;
-            ctx.beginPath();
-            ctx.arc(pelletX, laneY, pulse + radius * 0.2, 0, FULL_CIRCLE);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-            ctx.beginPath();
-            ctx.arc(pelletX, laneY, pulse, 0, FULL_CIRCLE);
-            ctx.fill();
-        }
-
         // Ghosts: hunting behind him, then scared and running, then eaten (just eyes).
-        const floatingScores = [];
-        GHOST_IDS.forEach((ghostId, index) => {
-            const bob = Math.sin(time * 6 + index * 1.4) * radius * 0.08;
+        const scores = [];
+        GHOST_POINTS.forEach((points, index) => {
+            const bob = Math.round(Math.sin(time * 6 + index * 1.4));
             let x;
-            let dir = { dx: 1, dy: 0 };
-            let state = { mode: 'normal' };
+            let mode = 'normal';
+            let direction = 1;
 
             if (isChasing) {
                 x = pacX - gaps[index];
             } else {
-                const scaredX = pelletX - gaps[index] - SCARED_GHOST_SPEED * speed * revengeTime;
-                if (revengeTime < catchTimes[index]) {
-                    x = scaredX;
-                    dir = { dx: -1, dy: 0 };
-                    state = { mode: 'frightened', frightenedLeftMs: 9999 };
-                } else {
+                const caught = revengeTime >= catchTimes[index];
+                const catchX = pelletX - gaps[index] - SCARED_GHOST_SPEED * speed * catchTimes[index];
+                direction = -1;
+                if (caught) {
                     const sinceCatch = revengeTime - catchTimes[index];
-                    const catchX = pelletX - gaps[index] - SCARED_GHOST_SPEED * speed * catchTimes[index];
                     x = catchX - EATEN_GHOST_SPEED * speed * sinceCatch;
-                    dir = { dx: -1, dy: 0 };
-                    state = { mode: 'eaten' };
+                    mode = 'eaten';
                     if (sinceCatch < SCORE_SECONDS) {
-                        floatingScores.push({ label: GHOST_POINTS[index], x: catchX, progress: sinceCatch / SCORE_SECONDS });
+                        scores.push({ points, x: catchX, progress: sinceCatch / SCORE_SECONDS });
                     }
+                } else {
+                    x = pelletX - gaps[index] - SCARED_GHOST_SPEED * speed * revengeTime;
+                    mode = 'scared';
                 }
             }
 
-            if (x > -radius * 2 && x < width + radius * 2 && !(t > chaseSeconds + revengeSeconds)) {
-                paintGhost(ctx, theme, skins.ghost, ghostId, x, laneY + bob, radius * 0.92, dir, time, state);
+            if (isRunning && x > -SPRITE && x < width + SPRITE) {
+                drawGhost(x, laneY + bob, index, mode, direction, time);
             }
         });
 
-        if (pacVisible && t <= chaseSeconds + revengeSeconds) {
-            const mouth = 0.04 + 0.2 * Math.abs(Math.sin(time * 11));
-            paintPacman(ctx, theme, skins.pacman, pacX, laneY, radius, facing, mouth);
+        if (isRunning && pacX > -SPRITE && pacX < width + SPRITE) {
+            const frames = facing > 0 ? PACMAN_FRAMES : PACMAN_FRAMES_LEFT;
+            const frame = frames[Math.floor(time * 12) % frames.length];
+            plot(frame, Math.round(pacX - SPRITE / 2), laneY - SPRITE / 2, COLORS.pacman);
         }
 
-        ctx.font = `800 ${Math.round(radius * 0.7)}px Nunito, system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = theme.text;
-        for (const score of floatingScores) {
-            ctx.globalAlpha = 1 - score.progress;
-            ctx.fillText(score.label, score.x, laneY - radius * (1.1 + score.progress * 0.8));
+        for (const score of scores) {
+            const digits = String(score.points).split('');
+            const left = Math.round(score.x - (digits.length * 4 - 1) / 2);
+            const top = Math.round(laneY - SPRITE * (0.9 + score.progress * 0.6)) - 2;
+            ctx.globalAlpha = score.progress < 0.75 ? 1 : 0.4;
+            digits.forEach((digit, index) => {
+                DIGITS[digit].forEach((row, y) => {
+                    [...row].forEach((on, x) => (on === '1' ? rect(left + index * 4 + x, top + y, 1, 1, COLORS.white) : null));
+                });
+            });
         }
         ctx.globalAlpha = 1;
     }
@@ -163,7 +235,6 @@ export function createMenuScene(canvas, getSkins) {
         // `frozen()` tells whether to hold a still pose (reduced effects).
         start(frozen = () => false) {
             isFrozen = frozen;
-            theme = readTheme();
             if (frameRequest === null) {
                 lastFrame = performance.now();
                 frameRequest = requestAnimationFrame(loop);
@@ -172,9 +243,6 @@ export function createMenuScene(canvas, getSkins) {
         stop() {
             cancelAnimationFrame(frameRequest);
             frameRequest = null;
-        },
-        refreshTheme() {
-            theme = readTheme();
         },
     };
 }

@@ -13,7 +13,7 @@ Pacman/
 │   ├── game.js       Cerebro: movimiento, IA de fantasmas, puntos, vidas, niveles
 │   ├── render.js     Pintor: dibuja todo en el canvas, incluidas las skins
 │   ├── ui.js         La página alrededor: marcador, pantallas del menú, opciones, skins, controles táctiles
-│   ├── menu-scene.js Animación del menú: Pac-Man come puntos, la bola de poder y persigue a los fantasmas
+│   ├── menu-scene.js Animación del menú en píxeles: Pac-Man come puntos, la bola de poder y persigue a los fantasmas
 │   ├── i18n.js       Textos en español e inglés (t('clave'))
 │   └── records.js    Récords por estilo y modo, y última partida
 ├── assets/           3 sonidos (comer, morir, victoria)
@@ -49,7 +49,7 @@ menu ─ Jugar ──> style ──> mode ──> ¡partida!
 pause / over  (pantalla "message": Seguir o Reintentar, y Menú)
 ```
 
-- **Animación:** el menú principal ocupa todo el tablero y dibuja una escena en un `<canvas>` (`menu-scene.js`). Todo es función del tiempo, así que se puede pintar cualquier fotograma con `pacmanUi.scene.render(segundos)`. Solo corre mientras se ve el menú y se congela con efectos reducidos.
+- **Aspecto y animación:** el menú principal ocupa todo el tablero con aspecto arcade de bits antiguos (negro, fuente Press Start 2P, colores clásicos). Su escena se dibuja en un `<canvas>` diminuto escalado sin suavizado, con sprites construidos píxel a píxel (`menu-scene.js`). Todo es función del tiempo, así que se puede pintar cualquier fotograma con `pacmanUi.scene.render(segundos)`. Solo corre mientras se ve el menú y se congela con efectos reducidos.
 - **Estilos y modos** se definen en `config.js` (`STYLES`, `MODES`). Los que tienen `available: false` salen como "Próximamente". Para activar uno basta con ponerlo a `true` y programar su regla.
 - **Opciones:** sonido (volumen y silencio), idioma, tema (sistema, claro, oscuro), efectos (completos o reducidos) y pantalla completa. Se guardan al momento.
 - **Textos:** todo lo que se lee está en `i18n.js`. El HTML usa `data-i18n="clave"` y el JS usa `t('clave', { valores })`.
