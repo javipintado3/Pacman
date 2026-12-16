@@ -7,8 +7,17 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 
 | Version | What it is |
 |---|---|
-| [v1.0.0](https://github.com/javipintado3/Pacman/tree/v1.0.0) | The original school project, kept as it was. |
-| **[v2.0.0](https://github.com/javipintado3/Pacman/releases/tag/v2.0.0)** (this one) | A full rebuild: old arcade look, a main menu with options, four modes, chasing ghosts, several mazes, unlockable skins and an unlockable soft HD style. |
+| [**v2.1.0**](https://github.com/javipintado3/Pacman/releases/tag/v2.1.0) (latest, this one) | Neon HD style, a style switch in the top bar and a main menu that follows the style. |
+| [v2.0.0](https://github.com/javipintado3/Pacman/releases/tag/v2.0.0) | A full rebuild: old arcade look, a main menu with options, four modes, chasing ghosts, several mazes, unlockable skins and an unlockable HD style. |
+| [v1.0.0](https://github.com/javipintado3/Pacman/releases/tag/v1.0.0) | The original school project (built with Phaser), kept as it was. |
+
+### The old v1
+
+<p align="center">
+  <img src="docs/screenshots/v1-menu.png" alt="The main menu of the original v1" width="60%" />
+</p>
+
+To play it, download the source of [v1.0.0](https://github.com/javipintado3/Pacman/releases/tag/v1.0.0) (or run `git checkout v1.0.0`), serve the folder with any local web server (for example `npx serve .`) and open `menu.html`.
 
 ## Screenshots
 
