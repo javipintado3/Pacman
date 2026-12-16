@@ -1,51 +1,76 @@
+import { MAZE_HALVES } from './mazes.js';
+
 // Game constants: the maze, the speeds and the rules of each level.
 
 export const TILE = 48;
 
-// Only the left half (and the centre column) is written; the right half is its mirror image,
-// so the maze is always symmetric.
-// '#' wall, '.' dot, 'o' power pellet, '-' ghost-house door, 'P' Pac-Man start, ' ' empty floor.
-const MAZE_LEFT_HALF = [
-    '###########',
-    '#o.........',
-    '#.##.##.##.',
-    '#.##.##.##.',
-    '#..........',
-    '#.##.#.####',
-    '#....#.....',
-    '####.##.##.',
-    '####.#     ',
-    '####.# ###-',
-    '     . #   ',
-    '####.# ####',
-    '####.#     ',
-    '####.##.##.',
-    '#....#.....',
-    '#.##.#.####',
-    '#.........P',
-    '#.##.##.##.',
-    '#o.#.....#.',
-    '##.#.#.#.#.',
-    '#....#.....',
-    '#.######.##',
-    '#..........',
-    '###########',
-];
+// The maze drawings live in mazes.js; everything else about a maze is worked out from its drawing.
+export const DOOR_CHAR = '-';
 
 const mirror = (half) => half + half.slice(0, -1).split('').reverse().join('');
-export const MAZE = MAZE_LEFT_HALF.map(mirror);
 
-export const DOOR_CHAR = '-';
-export const COLS = MAZE[0].length;
-export const ROWS = MAZE.length;
+function locate(rows, char) {
+    const row = rows.findIndex((line) => line.includes(char));
+    return row < 0 ? null : { col: rows[row].indexOf(char), row };
+}
 
-// Row whose two ends open to the outside: leaving one side comes back through the other.
-export const TUNNEL_ROW = 10;
+// Reads a maze drawing and works out everything the game needs to know about it.
+function buildMaze(id, half) {
+    const rows = half.map(mirror);
+    const cols = rows[0].length;
+    const rowCount = rows.length;
+    const start = locate(rows, 'P');
+    const center = locate(rows, 'H');
+    const door = locate(rows, DOOR_CHAR);
 
-export const PLAYER_START = { col: 10, row: 16 };
-export const HOUSE_CENTER = { col: 10, row: 10 };
-export const HOUSE_EXIT = { col: 10, row: 8 };
-export const FRUIT_SPOT = { col: 10, row: 12 };
+    // The ghost house is the run of empty tiles around its centre.
+    const houseCells = [center];
+    for (const step of [-1, 1]) {
+        for (let col = center.col + step; rows[center.row][col] === ' '; col += step) {
+            houseCells.push({ col, row: center.row });
+        }
+    }
+    houseCells.sort((p, q) => Math.abs(p.col - center.col) - Math.abs(q.col - center.col) || p.col - q.col);
+
+    // The exit is just outside the door; the fruit appears two tiles below the house centre.
+    const exit = { col: 2 * door.col - center.col, row: 2 * door.row - center.row };
+    const fruitSpot = { col: center.col + 2 * (center.col - door.col), row: center.row + 2 * (center.row - door.row) };
+
+    // Each ghost's scatter corner is the dot tile closest to a corner of the maze.
+    const dotTiles = [];
+    rows.forEach((line, row) => [...line].forEach((char, col) => (char === '.' || char === 'o' ? dotTiles.push({ col, row }) : null)));
+    const closestTo = (corner) =>
+        dotTiles.reduce((best, tile) =>
+            (tile.col - corner.col) ** 2 + (tile.row - corner.row) ** 2 < (best.col - corner.col) ** 2 + (best.row - corner.row) ** 2 ? tile : best,
+        );
+    const corners = {
+        topLeft: closestTo({ col: 0, row: 0 }),
+        topRight: closestTo({ col: cols - 1, row: 0 }),
+        bottomLeft: closestTo({ col: 0, row: rowCount - 1 }),
+        bottomRight: closestTo({ col: cols - 1, row: rowCount - 1 }),
+    };
+
+    // Rows whose left end is open are tunnels: leaving one side comes back through the other.
+    const tunnelRows = new Set(rows.map((line, row) => (line[0] === ' ' ? row : -1)).filter((row) => row >= 0));
+
+    // The first ghost waits outside the house, the others inside, one after another.
+    const ghostStarts = [exit, ...Array.from({ length: 6 }, (_, index) => houseCells[index % houseCells.length])];
+
+    return { id, rows, cols, rowCount, start, center, door, exit, fruitSpot, corners, tunnelRows, ghostStarts };
+}
+
+export const MAZES = Object.fromEntries(Object.entries(MAZE_HALVES).map(([id, half]) => [id, buildMaze(id, half)]));
+
+// Which maze each style and mode uses; it changes every two levels, cycling through the list.
+const MAP_PLAN = {
+    bits: { classic: ['arcade'], timed: ['arcade', 'classic'], single: ['classic', 'arcade'], relaxed: ['classic'] },
+    hd: { classic: ['classic'], timed: ['classic', 'arcade'], single: ['arcade'], relaxed: ['classic'] },
+};
+
+export function mazeFor(style, mode, level) {
+    const list = MAP_PLAN[style][mode];
+    return MAZES[list[Math.floor((level - 1) / 2) % list.length]];
+}
 
 export const DIRS = {
     up: { dx: 0, dy: -1 },
@@ -129,48 +154,31 @@ export const MODE_SCHEDULE = [
     { mode: 'chase', ms: Infinity },
 ];
 
-const CORNERS = {
-    topRight: { col: 19, row: 1 },
-    topLeft: { col: 1, row: 1 },
-    bottomRight: { col: 19, row: 22 },
-    bottomLeft: { col: 1, row: 22 },
-};
-
 // The ghost types, in the order they join the game. A level has every ghost whose `fromLevel` it has reached,
 // so the first levels are gentle and later ones get crowded and nastier.
 //   rager: speeds up as the dots run out and never stops chasing
 //   mirror: aims at the tile opposite to Pac-Man, so it comes from the other side
 //   immune: power pellets do not scare it
 export const GHOST_TYPES = [
-    { id: 'chaser', fromLevel: 1, corner: CORNERS.topRight },
-    { id: 'ambusher', fromLevel: 1, corner: CORNERS.topLeft },
-    { id: 'flanker', fromLevel: 3, corner: CORNERS.bottomRight },
-    { id: 'wanderer', fromLevel: 4, corner: CORNERS.bottomLeft },
-    { id: 'rager', fromLevel: 6, corner: CORNERS.topRight },
-    { id: 'mirror', fromLevel: 8, corner: CORNERS.bottomLeft },
-    { id: 'immune', fromLevel: 10, corner: CORNERS.bottomRight },
+    { id: 'chaser', fromLevel: 1, corner: 'topRight' },
+    { id: 'ambusher', fromLevel: 1, corner: 'topLeft' },
+    { id: 'flanker', fromLevel: 3, corner: 'bottomRight' },
+    { id: 'wanderer', fromLevel: 4, corner: 'bottomLeft' },
+    { id: 'rager', fromLevel: 6, corner: 'topRight' },
+    { id: 'mirror', fromLevel: 8, corner: 'bottomLeft' },
+    { id: 'immune', fromLevel: 10, corner: 'bottomRight' },
 ];
 
-// Where each ghost waits (the first one starts outside the house) and when it leaves, in order.
-const GHOST_STARTS = [
-    { col: 10, row: 8 },
-    { col: 10, row: 10 },
-    { col: 8, row: 10 },
-    { col: 12, row: 10 },
-    { col: 9, row: 10 },
-    { col: 11, row: 10 },
-    { col: 10, row: 10 },
-];
 const GHOST_RELEASE_MS = [0, 2500, 6000, 10000, 13000, 16000, 19000];
 
-// The ghosts of a level, each with its start, release time (shorter on later levels) and corner.
-export function ghostSetup(level) {
+// The ghosts of a level in a maze, each with its start, release time (shorter on later levels) and corner.
+export function ghostSetup(level, maze) {
     const releaseScale = Math.max(0.35, 1 - 0.08 * (level - 1));
     return GHOST_TYPES.filter((type) => type.fromLevel <= level).map((type, index) => ({
         id: type.id,
-        start: GHOST_STARTS[index],
+        start: maze.ghostStarts[index],
         releaseMs: Math.round(GHOST_RELEASE_MS[index] * releaseScale),
-        corner: type.corner,
+        corner: maze.corners[type.corner],
     }));
 }
 

@@ -66,6 +66,10 @@ La página entera toma el aspecto del estilo elegido con `document.documentEleme
 - Las **skins existen en los dos estilos**: `paintPacmanSkin` y `paintGhostSkin` (`render.js`) dibujan la skin en el estilo activo, en la partida y en las vistas previas. En HD son formas vectoriales (`PACMAN_SKINS`, `GHOST_SKINS`); en Bits son píxeles (`pixel-sprites.js`). El tema claro/oscuro solo existe en HD.
 - El menú principal es **siempre** arcade, sea cual sea el estilo elegido.
 
+## Mapas
+
+`mazes.js` guarda el dibujo de cada mapa (mitad izquierda; la derecha se espeja). `config.js` lo convierte con `buildMaze` en un objeto con filas, tamaño, inicio, casa de fantasmas, salida, fruta, túneles y esquinas, y `mazeFor(estilo, modo, nivel)` elige el mapa. El juego guarda `game.maze` y ajusta el lienzo al tamaño de cada mapa.
+
 ## Desbloqueos
 
 `unlocks.js` guarda el nivel más alto alcanzado (en total y por modo) y decide qué está abierto. Las reglas están en `config.js`: `unlockLevel` en cada estilo y `SKIN_UNLOCKS` para las skins (`level`, `mode` opcional y `needsAll`). `recordLevel(nivel, modo)` devuelve lo que se acaba de desbloquear para avisar con `ui.toast`. Los modos con `countsForUnlocks: false` (Relajado) no desbloquean nada.

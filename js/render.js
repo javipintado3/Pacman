@@ -1,6 +1,6 @@
 // Everything that draws on the canvas. No game rules live here.
 
-import { COLS, DOOR_CHAR, FRUIT_SPOT, MAZE, ROWS, TILE } from './config.js';
+import { DOOR_CHAR, TILE } from './config.js';
 import { SPRITE, pacmanPixelColor, pacmanPixels, paintGhostFace, paintGhostPixels, paintPixels } from './pixel-sprites.js';
 
 const FULL_CIRCLE = Math.PI * 2;
@@ -63,12 +63,12 @@ function roundedRect(ctx, x, y, width, height, radius) {
 
 // Walls are drawn once into their own canvas, as thick rounded tubes that join their neighbours:
 // a darker outline first and a lighter fill on top.
-function strokeWalls(ctx, color, thickness) {
-    const isWall = (col, row) => MAZE[row]?.[col] === '#';
+function strokeWalls(ctx, maze, color, thickness) {
+    const isWall = (col, row) => maze.rows[row]?.[col] === '#';
     ctx.fillStyle = color;
 
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
+    for (let row = 0; row < maze.rowCount; row++) {
+        for (let col = 0; col < maze.cols; col++) {
             if (!isWall(col, row)) {
                 continue;
             }
@@ -94,20 +94,20 @@ function strokeWalls(ctx, color, thickness) {
     }
 }
 
-function buildMazeLayer(theme, outline) {
+function buildMazeLayer(maze, theme, outline) {
     const layer = document.createElement('canvas');
-    layer.width = COLS * TILE;
-    layer.height = ROWS * TILE;
+    layer.width = maze.cols * TILE;
+    layer.height = maze.rowCount * TILE;
     const ctx = layer.getContext('2d');
 
-    strokeWalls(ctx, outline, TILE * 0.62);
-    strokeWalls(ctx, theme.mazeFill, TILE * 0.62 - 8);
+    strokeWalls(ctx, maze, outline, TILE * 0.62);
+    strokeWalls(ctx, maze, theme.mazeFill, TILE * 0.62 - 8);
 
     // The ghost-house door is a soft pill.
     ctx.fillStyle = theme.door;
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
-            if (MAZE[row][col] === DOOR_CHAR) {
+    for (let row = 0; row < maze.rowCount; row++) {
+        for (let col = 0; col < maze.cols; col++) {
+            if (maze.rows[row][col] === DOOR_CHAR) {
                 roundedRect(ctx, col * TILE + 2, (row + 0.5) * TILE - 4, TILE - 4, 8, 4);
                 ctx.fill();
             }
@@ -116,23 +116,23 @@ function buildMazeLayer(theme, outline) {
     return layer;
 }
 
-export function drawMaze(ctx, theme, flashing) {
+export function drawMaze(ctx, maze, theme, flashing) {
     const color = flashing ? theme.mazeFlash : theme.maze;
-    const key = `${color}|${theme.mazeFill}|${theme.door}`;
+    const key = `${maze.id}|${color}|${theme.mazeFill}|${theme.door}`;
     if (!mazeLayers.has(key)) {
-        mazeLayers.set(key, buildMazeLayer(theme, color));
+        mazeLayers.set(key, buildMazeLayer(maze, theme, color));
     }
     ctx.drawImage(mazeLayers.get(key), 0, 0);
 }
 
-export function drawBoardBackground(ctx, theme) {
+export function drawBoardBackground(ctx, maze, theme) {
     ctx.fillStyle = theme.board;
-    ctx.fillRect(0, 0, COLS * TILE, ROWS * TILE);
+    ctx.fillRect(0, 0, maze.cols * TILE, maze.rowCount * TILE);
 }
 
 export function drawDots(ctx, theme, dots, time) {
-    for (let row = 0; row < ROWS; row++) {
-        for (let col = 0; col < COLS; col++) {
+    for (let row = 0; row < dots.length; row++) {
+        for (let col = 0; col < dots[row].length; col++) {
             const kind = dots[row][col];
             if (!kind) {
                 continue;
@@ -536,9 +536,9 @@ export function drawGhost(ctx, theme, skinKey, ghost, time) {
 
 // --- Fruit, effects and text -------------------------------------------------
 
-export function drawFruit(ctx, name) {
-    const cx = (FRUIT_SPOT.col + 0.5) * TILE;
-    const cy = (FRUIT_SPOT.row + 0.5) * TILE;
+export function drawFruit(ctx, maze, name) {
+    const cx = (maze.fruitSpot.col + 0.5) * TILE;
+    const cy = (maze.fruitSpot.row + 0.5) * TILE;
     const r = TILE * 0.27;
     const leaf = '#5cc98a';
     const stem = '#7a5c3e';
@@ -605,14 +605,14 @@ export function drawFloatingTexts(ctx, theme, texts) {
     ctx.globalAlpha = 1;
 }
 
-export function drawBanner(ctx, theme, label) {
+export function drawBanner(ctx, maze, theme, label) {
     ctx.font = isBits() ? `${Math.round(TILE * 0.42)}px ${PIXEL_FONT}` : `800 ${TILE * 0.62}px Nunito, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 8;
     ctx.lineJoin = 'round';
     ctx.strokeStyle = theme.board;
-    ctx.strokeText(label, (COLS * TILE) / 2, (FRUIT_SPOT.row + 0.5) * TILE);
+    ctx.strokeText(label, (maze.cols * TILE) / 2, (maze.fruitSpot.row + 0.5) * TILE);
     ctx.fillStyle = theme.pacman;
-    ctx.fillText(label, (COLS * TILE) / 2, (FRUIT_SPOT.row + 0.5) * TILE);
+    ctx.fillText(label, (maze.cols * TILE) / 2, (maze.fruitSpot.row + 0.5) * TILE);
 }
