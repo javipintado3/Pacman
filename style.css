@@ -890,7 +890,7 @@ body {
 }
 
 /* The light/dark theme only exists in the soft HD style. */
-:root[data-style="bits"] #theme-row {
+#theme-row {
     display: none;
 }
 
@@ -971,4 +971,111 @@ body {
     color: var(--muted);
     font: 600 12px var(--font);
     text-transform: none;
+}
+
+/* HD style: the modern neon look (glowing lights on dark, like the newest Pac-Man games). It is always dark. */
+
+:root[data-style="hd"] {
+    --is-dark: 1;
+    --bg: #04050d;
+    --card: #0a0e24;
+    --board: #060919;
+    --text: #e8f1ff;
+    --muted: #7f8fc0;
+    --line: #1c2c6b;
+    --shadow: 0 0 36px rgba(42, 120, 255, 0.22);
+
+    --maze: #2aa8ff;
+    --maze-fill: #050816;
+    --maze-flash: #ffffff;
+    --door: #ff4fd8;
+    --dot: #bfe9ff;
+    --pellet: #ffe14d;
+    --pacman: #ffe600;
+    --scared: #2f5bff;
+    --scared-flash: #ffffff;
+    --eyes: #0a0f2a;
+    --ghost-chaser: #ff3b5c;
+    --ghost-ambusher: #19f0d0;
+    --ghost-flanker: #b36bff;
+    --ghost-wanderer: #ff9a2e;
+    --ghost-rager: #ff2d2d;
+    --ghost-mirror: #ff4fd8;
+    --ghost-immune: #aab4d8;
+
+    --accent: #2aa8ff;
+    --font: "Orbitron", "Nunito", system-ui, sans-serif;
+    --font-body: "Nunito", system-ui, sans-serif;
+}
+
+:root[data-style="hd"] body {
+    background: radial-gradient(ellipse at 50% 0%, #0d1745 0%, var(--bg) 60%);
+}
+
+:root[data-style="hd"] .brand {
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, #ffe600, #ff9a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 10px rgba(255, 214, 0, 0.55));
+}
+
+:root[data-style="hd"] .stat,
+:root[data-style="hd"] .board,
+:root[data-style="hd"] .card,
+:root[data-style="hd"] .style-switch {
+    border-color: #1c3a9a;
+    box-shadow: 0 0 18px rgba(42, 120, 255, 0.18), inset 0 0 14px rgba(42, 120, 255, 0.08);
+}
+
+:root[data-style="hd"] .stat__label,
+:root[data-style="hd"] .picker__label,
+:root[data-style="hd"] .option__label {
+    color: #6f86d6;
+    font-family: var(--font-body);
+    letter-spacing: 1.5px;
+}
+
+:root[data-style="hd"] .stat__value {
+    color: #ffffff;
+    text-shadow: 0 0 10px rgba(120, 190, 255, 0.7);
+}
+
+:root[data-style="hd"] .button,
+:root[data-style="hd"] .button--retro-main {
+    background: linear-gradient(135deg, #ffe600, #ffab00);
+    box-shadow: 0 0 22px rgba(255, 200, 0, 0.45);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+:root[data-style="hd"] .button--soft,
+:root[data-style="hd"] .button--retro:not(.button--retro-main) {
+    background: #0e1740;
+    color: #cfe0ff;
+    box-shadow: inset 0 0 0 1px #2447b8, 0 0 14px rgba(42, 120, 255, 0.2);
+}
+
+:root[data-style="hd"] .style-switch__button[aria-pressed="true"] {
+    background: linear-gradient(135deg, #ffe600, #ffab00);
+    box-shadow: 0 0 12px rgba(255, 200, 0, 0.5);
+}
+
+:root[data-style="hd"] .overlay__title--menu {
+    background: linear-gradient(180deg, #fff6a8, #ffe600 45%, #ff9a2e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 16px rgba(255, 200, 0, 0.55));
+    font-weight: 800;
+    letter-spacing: 3px;
+}
+
+:root[data-style="hd"] .overlay__text,
+:root[data-style="hd"] .overlay__hint,
+:root[data-style="hd"] .choice__desc,
+:root[data-style="hd"] .picker__label {
+    font-family: var(--font-body);
 }
