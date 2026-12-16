@@ -8,7 +8,7 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 | Version | What it is |
 |---|---|
 | [v1.0.0](https://github.com/javipintado3/Pacman/tree/v1.0.0) | The original school project, kept as it was. |
-| **v2** (this one) | A full rebuild: old arcade look, a main menu with options, chasing ghosts, levels and an unlockable soft HD style. |
+| **[v2.0.0](https://github.com/javipintado3/Pacman/releases/tag/v2.0.0)** (this one) | A full rebuild: old arcade look, a main menu with options, four modes, chasing ghosts, several mazes, unlockable skins and an unlockable soft HD style. |
 
 ## Screenshots
 
@@ -22,16 +22,17 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 
 - **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a soft pastel look with rounded shapes, skins and a light/dark theme. HD is locked at first and unlocks when you reach **level 3**.
 - **Animated main menu** in pixels: Pac-Man crosses the screen eating dots with four ghosts behind him, grabs a power pellet and chases them away.
-- **Options:** volume and mute, language (Spanish or English), theme, reduced effects and fullscreen.
+- **Options:** volume and mute, language (Spanish or English), theme, reduced effects, on-screen arrows, swipe sensitivity, vibration, fullscreen and a two-step **erase progress**.
 - **Four modes:** Classic, **Time attack** (90 seconds, more time for every ghost you eat and every level), **One life** (faster ghosts and double points) and **Relaxed** (5 lives and slower ghosts).
 - **Chasing ghosts** with their own personalities (chase, ambush, flank, wander). You start with two and more join as you level up, including three nastier ones: a **rager** that speeds up as the dots run out, a **mirror** that comes at you from the opposite side, and an **immune** one that power pellets do not scare.
 - **Power pellets**: eat one and the ghosts get scared, so you can eat them for more points.
 - **Levels and fruit**: each level is faster, and a fruit shows up twice per level.
-- **Skins in both styles** (smooth in HD, pixel-art in Bits): Pac-Man (classic, cheese, cookie, watermelon, moon and the glossy **Modern**) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code. Most are locked at first and open as you reach higher levels or complete challenges (4 ghosts with one pellet, 5000 points, a flawless level, 3 fruits…); Modern needs level 12 in Classic and every other skin.
+- **Three mazes** (a classic one, a big arcade one and a garden made for HD). The maze depends on the style and the mode and changes every two levels. Adding one is just drawing it in `js/mazes.js`.
+- **Skins in both styles** (smooth in HD, pixel-art in Bits): Pac-Man (classic, cheese, cookie, watermelon, moon, pizza, galaxy, gold and the glossy **Modern**) and ghosts (classic, cat, bubble, robot, pumpkin, skull, flame), all drawn with code. The skin cards are animated. Most are locked at first and open as you reach higher levels or complete challenges (4 ghosts with one pellet, 5000 points, a flawless level, 3 fruits…); Modern needs level 12 in Classic and every other skin.
 - Score, one best score per style and mode (saved in the browser), lives and pause (`P`).
 - Responsive: keyboard (arrows or WASD), swipes and on-screen arrows on touch devices.
 
-More is planned (animated skin cards, more maps): see [the plan](docs/PLAN-MENU-Y-MODOS.md) and the open issues.
+See [the plan](docs/PLAN-MENU-Y-MODOS.md) for how it was designed and [the manual test list](docs/PRUEBAS-A-MANO.md) for what is checked.
 
 ## Play
 
@@ -58,7 +59,8 @@ See [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) for the full guide. In short:
 
 - `index.html`: page layout, HUD and the menu screens.
 - `style.css`: the two looks, as CSS variables, plus the menu styles.
-- `js/config.js`: maze, speeds, styles, modes and the rules of each level.
+- `js/config.js`: maze rules, speeds, styles, modes, unlock rules and the rules of each level.
+- `js/mazes.js`: the maze drawings.
 - `js/game.js`: game logic (movement, ghost AI, scoring, lives, levels).
 - `js/render.js`: everything drawn on the canvas, in both styles.
 - `js/ui.js`: HUD, menu screens, options and touch controls.
