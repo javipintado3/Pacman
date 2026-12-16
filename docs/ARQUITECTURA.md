@@ -1,0 +1,100 @@
+# Arquitectura del juego (v3)
+
+Este documento explica cómo está construido el juego, para saber dónde tocar al añadir cosas nuevas (menús, modos de juego, skins, niveles...).
+
+## Archivos
+
+```
+Pacman/
+├── index.html        Esqueleto de la página (cabecera, marcador, tablero, menú, flechas táctiles)
+├── style.css         Aspecto: colores (claro/oscuro), tarjetas, botones, menú
+├── js/
+│   ├── config.js     Datos y reglas: mapa, velocidades, puntos, fantasmas, niveles
+│   ├── game.js       Cerebro: movimiento, IA de fantasmas, puntos, vidas, niveles
+│   ├── render.js     Pintor: dibuja todo en el canvas, incluidas las skins
+│   └── ui.js         La página alrededor: marcador, menú, skins, tema, controles táctiles
+├── assets/           3 sonidos (comer, morir, victoria)
+└── docs/screenshots/ Capturas del README
+```
+
+Regla de oro: `config.js` guarda **datos**, `game.js` las **reglas**, `render.js` **dibuja** y `ui.js` maneja el **HTML**. Quien dibuja no decide nada, y quien decide no toca el HTML directamente.
+
+## Cómo se conectan
+
+```
+index.html ──carga──> game.js ──usa──> config.js (datos)
+                         │──usa──> render.js (dibujar en el canvas)
+                         └──usa──> ui.js (marcador, menú, avisos)
+                                      └─usa─> render.js (vistas previas de skins)
+```
+
+## La pantalla (index.html)
+
+1. **Cabecera:** título, botón Tema, botón Sonido.
+2. **Marcador:** Puntos, Récord, Nivel, Vidas.
+3. **Tablero:** el `<canvas>` y encima el **menú (overlay)**.
+4. **Flechas táctiles**, que solo aparecen en móvil.
+
+## El menú actual
+
+Ahora hay **un único menú** que se reutiliza: un overlay con una tarjeta que contiene título, texto, selector de skins de Pac-Man, selector de skins de fantasmas y un botón.
+
+- El título, el texto y el botón **cambian** según el momento (inicio, pausa, game over) con `ui.showOverlay({ title, text, button, lose })`.
+- El botón principal hace una cosa u otra: si el juego está pausado, reanuda; si no, empieza una partida.
+- **No hay** menú principal con varias pantallas ni selector de modos. Esa parte está por construir.
+
+## El juego (js/game.js)
+
+Una clase `Game` con un **estado** (`status`):
+
+```
+idle ─(Jugar)→ ready ─(1,9 s)→ playing ─(te atrapan)→ dying ─┬→ ready (te quedan vidas)
+                                  │                           └→ over  (0 vidas)
+                                  └─(todos los puntos)→ clear ─(2,3 s)→ ready (nivel siguiente)
+```
+
+Además hay un indicador aparte, `paused`.
+
+Bucle principal: `requestAnimationFrame` → `game.update(segundos)` → `game.draw()`.
+Dentro de `playing`, cada fotograma hace esto, en orden:
+
+1. Actualiza los **modos de los fantasmas** (esquina, persecución, asustados).
+2. Suelta fantasmas de la casa.
+3. Mueve a Pac-Man.
+4. Mueve a los fantasmas.
+5. Comprueba **colisiones**.
+6. Gestiona la **fruta**.
+
+Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la entidad está justo sobre una casilla. Así no se atraviesan paredes.
+
+## Qué hay en cada archivo de js/
+
+- **config.js:** `TILE` (tamaño de casilla), `MAZE` (mapa, se escribe la mitad izquierda y se espeja), posiciones de salida, `DIRS`, vidas, puntos, fruta, `MODE_SCHEDULE` (turnos esquina/persecución), `GHOST_SETUP` (fantasmas: salida, esquina, cuándo salen) y `levelSettings(nivel)` (velocidades y duración del susto por nivel).
+- **game.js:** `Game` (estados, actualización, dibujado), `moveEntity` (movimiento por cuadrícula), IA de fantasmas (`chooseGhostDirection`, `ghostTarget`), puntos y récord, vidas, fin de nivel, sonidos y teclado.
+- **render.js:** `readTheme` (lee los colores del CSS), `drawMaze`, `drawDots`, `PACMAN_SKINS` y `GHOST_SKINS` con `paintPacman` y `paintGhost`, `drawFruit`, partículas, textos flotantes y banners.
+- **ui.js:** el objeto `ui` (marcador, overlay, tema, sonido, controles táctiles) y el selector de skins con sus vistas previas.
+
+## Lo que se guarda en el navegador (localStorage)
+
+| Clave | Qué guarda |
+|---|---|
+| `pacman-best-score` | Récord |
+| `pacman-skins` | Skin elegida de Pac-Man y de fantasmas |
+| `pacman-theme` | Tema claro u oscuro |
+
+## Dónde tocar según lo que se quiera añadir
+
+- **Nuevo menú o pantalla** (menú principal, modos de juego, ajustes): estructura en `index.html`, estilo en `style.css` y la lógica de mostrar y ocultar en `ui.js`. Hoy solo existe `showOverlay`/`hideOverlay`, así que habría que añadir algo tipo `ui.showScreen('nombre')`.
+- **Modos de juego** (clásico, HD, bits, contrarreloj...): su definición iría en `config.js` y se aplicaría en `game.js` al empezar la partida.
+- **Aspecto de un modo** (HD o retro): `render.js` y las variables CSS de `style.css`.
+- **Skins nuevas:** diccionarios `PACMAN_SKINS` y `GHOST_SKINS` en `render.js`. Aparecen solas en el menú.
+- **Niveles, fantasmas y dificultad:** `levelSettings` y `GHOST_SETUP` en `config.js`, y la IA en `ghostTarget` de `game.js`.
+- **Mapa:** `config.js`.
+
+## Qué debería definir un documento de cambios
+
+1. Las **pantallas** y cómo se pasa de una a otra, con el texto de cada botón.
+2. Qué **cambia exactamente en cada modo**: reglas, vidas, velocidad, aspecto.
+3. Qué se **bloquea y cómo se desbloquea**, y dónde se guarda.
+4. Los textos en español de cada pantalla.
+5. Qué pasa con las skins, el récord y el tema al cambiar de modo.
