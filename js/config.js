@@ -64,7 +64,7 @@ export const MAZES = Object.fromEntries(Object.entries(MAZE_HALVES).map(([id, ha
 // Which maze each style and mode uses; it changes every two levels, cycling through the list.
 const MAP_PLAN = {
     bits: { classic: ['arcade'], timed: ['arcade', 'classic'], single: ['classic', 'arcade'], relaxed: ['classic'] },
-    hd: { classic: ['classic'], timed: ['classic', 'arcade'], single: ['arcade'], relaxed: ['classic'] },
+    hd: { classic: ['garden', 'classic'], timed: ['garden', 'arcade'], single: ['garden', 'arcade'], relaxed: ['garden'] },
 };
 
 export function mazeFor(style, mode, level) {
