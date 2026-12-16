@@ -243,3 +243,6 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 ### Pendiente de decidir por esa línea
 - El resto de pantallas del menú (estilo, modo, opciones, skins) siguen con el aspecto suave HD. ¿Pasarlas también al aspecto arcade? Tienen texto más largo, así que habría que cuidar la legibilidad con la fuente de píxeles.
 - La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.
+
+### Issues en GitHub
+Cada trozo pendiente tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 resto de pantallas en aspecto arcade, #8 opciones extra, #9 pruebas a mano.
