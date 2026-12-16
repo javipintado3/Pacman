@@ -195,6 +195,25 @@ export const ui = {
 
 // --- Screen contents ---------------------------------------------------------------
 
+// While the skins screen is open, the previews are redrawn every frame so the cards are alive.
+let previewLoopRunning = false;
+
+function startPreviewLoop() {
+    if (previewLoopRunning) {
+        return;
+    }
+    previewLoopRunning = true;
+    const tick = (milliseconds) => {
+        if (currentScreen !== 'skins') {
+            previewLoopRunning = false;
+            return;
+        }
+        renderPreviews(milliseconds / 1000);
+        requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+}
+
 function renderScreen(name) {
     if (name === 'menu') {
         renderLastRun();
@@ -214,6 +233,7 @@ function renderScreen(name) {
     } else if (name === 'skins') {
         buildSkinPicker();
         renderPreviews();
+        startPreviewLoop();
     } else if (name === 'options') {
         syncOptions();
     }
@@ -420,7 +440,8 @@ function paintPadlock(ctx, color) {
     ctx.restore();
 }
 
-function renderPreviews() {
+// `seconds` moves the previews: Pac-Man chews and the ghosts bob. At 0 they are still.
+function renderPreviews(seconds = 0) {
     const theme = readTheme();
     document.querySelectorAll('.skin').forEach((button) => {
         const canvas = button.querySelector('canvas');
@@ -431,10 +452,12 @@ function renderPreviews() {
         const isLocked = button.dataset.locked === 'true';
         ctx.globalAlpha = isLocked ? 0.25 : 1;
         if (button.dataset.kind === 'pacman') {
-            paintPacmanSkin(ctx, theme, button.dataset.skin, center, center, 34, 0, 0.2);
+            const mouth = 0.14 + 0.12 * Math.sin(seconds * 9);
+            paintPacmanSkin(ctx, theme, button.dataset.skin, center, center, 34, 0, mouth);
         } else {
             const ghostId = PREVIEW_GHOST_IDS[Number(button.dataset.index) % PREVIEW_GHOST_IDS.length];
-            paintGhostSkin(ctx, theme, button.dataset.skin, ghostId, center, center + 4, 32, { dx: 1, dy: 0 }, 0);
+            const bob = Math.sin(seconds * 4 + Number(button.dataset.index)) * 2;
+            paintGhostSkin(ctx, theme, button.dataset.skin, ghostId, center, center + 4 + bob, 32, { dx: 1, dy: 0 }, seconds);
         }
         ctx.globalAlpha = 1;
         if (isLocked) {
