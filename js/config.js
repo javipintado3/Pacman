@@ -61,6 +61,10 @@ function buildMaze(id, half) {
 
 export const MAZES = Object.fromEntries(Object.entries(MAZE_HALVES).map(([id, half]) => [id, buildMaze(id, half)]));
 
+// Every maze is drawn with the same tile size, the one that fits the biggest maze on the board.
+export const MAX_COLS = Math.max(...Object.values(MAZES).map((maze) => maze.cols));
+export const MAX_ROWS = Math.max(...Object.values(MAZES).map((maze) => maze.rowCount));
+
 // Which maze each style and mode uses; it changes every two levels, cycling through the list.
 const MAP_PLAN = {
     bits: { classic: ['arcade'], timed: ['arcade', 'classic'], single: ['classic', 'arcade'], relaxed: ['classic'] },

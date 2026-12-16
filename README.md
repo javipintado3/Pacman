@@ -23,7 +23,7 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 
 ## Features
 
-- **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a modern neon look, inspired by the newest Pac-Man games: glowing blue maze lights on dark, glossy shiny sprites and glowing dots. HD is locked at first and unlocks when you reach **level 3**.
+- **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a modern neon look, inspired by the newest Pac-Man games: glowing blue maze lights on dark, glossy shiny sprites and glowing dots. HD is locked at first: **reach level 3 in any mode** (Relaxed does not count) to unlock it. The game tells you how and shows your best level. All mazes are drawn with the same tile size, so a smaller maze looks smaller.
 - **Animated main menu** in pixels: Pac-Man crosses the screen eating dots with four ghosts behind him, grabs a power pellet and chases them away.
 - **Switch style any time** with the Bits / HD buttons in the top bar (HD shows a padlock until it is unlocked). In the menus it only changes the look, and the main menu itself changes with the style. During a game it asks first, because it starts a new game.
 - **Options:** volume and mute, rebindable keyboard controls, language (Spanish or English), reduced effects, on-screen arrows, swipe sensitivity, vibration, fullscreen and a two-step **erase progress**.

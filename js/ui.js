@@ -7,7 +7,7 @@ import { createMenuScene } from './menu-scene.js';
 import { createMenuSceneHd } from './menu-scene-hd.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhostSkin, paintPacmanSkin, readTheme } from './render.js';
 import { getBest, getLastRun } from './records.js';
-import { isUnlocked, ruleOf } from './unlocks.js';
+import { bestLevel, isUnlocked, ruleOf } from './unlocks.js';
 
 const SKINS_KEY = 'pacman-skins';
 const THEME_KEY = 'pacman-theme';
@@ -151,9 +151,9 @@ export const ui = {
         document.querySelectorAll('[data-style-pick]').forEach((button) => {
             const id = button.dataset.stylePick;
             const isLocked = !isUnlocked('style', id);
-            button.disabled = isLocked;
+            button.setAttribute('aria-disabled', String(isLocked));
             button.textContent = isLocked ? `${t(`style.${id}.name`)} 🔒` : t(`style.${id}.name`);
-            button.title = isLocked ? t('locked', { n: ruleOf('style', id).level }) : '';
+            button.title = isLocked ? t('style.hd.howto', { n: bestLevel() }) : '';
             button.setAttribute('aria-pressed', String(document.documentElement.dataset.style === id));
         });
     },
@@ -270,6 +270,9 @@ function renderScreen(name) {
     if (name === 'menu') {
         renderLastRun();
     } else if (name === 'style') {
+        const howto = element('style-howto');
+        howto.hidden = isUnlocked('style', 'hd');
+        howto.textContent = t('style.hd.howto', { n: bestLevel() });
         renderChoices('style-choices', Object.values(STYLES), 'style', (item) => ({
             meta: '',
             onPick: () => {
@@ -339,6 +342,10 @@ function bindStyleSwitch() {
         button.addEventListener('click', () => {
             const id = button.dataset.stylePick;
             button.blur();
+            if (!isUnlocked('style', id)) {
+                ui.toast(t('style.hd.howto', { n: bestLevel() }));
+                return;
+            }
             if (document.documentElement.dataset.style === id) {
                 return;
             }

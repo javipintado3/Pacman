@@ -15,6 +15,8 @@ import {
     PELLET_POINTS,
     READY_MS,
     CHALLENGES,
+    MAX_COLS,
+    MAX_ROWS,
     TILE,
     ghostSetup,
     levelSettings,
@@ -164,6 +166,9 @@ class Game {
         this.maze = mazeFor(this.run.style, this.run.mode, this.level);
         this.canvas.width = this.maze.cols * TILE;
         this.canvas.height = this.maze.rowCount * TILE;
+        // A smaller maze is shown smaller, so every maze has tiles of the same size on screen.
+        this.canvas.style.width = `${(this.maze.cols / MAX_COLS) * 100}%`;
+        this.canvas.style.height = `${(this.maze.rowCount / MAX_ROWS) * 100}%`;
         this.diedThisLevel = false;
         this.settings = levelSettings(this.level);
         this.settings.ghostSpeed *= this.mode.ghostSpeedScale;
