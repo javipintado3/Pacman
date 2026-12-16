@@ -1,59 +1,45 @@
-# Proyecto PACMAN
+# PAC-MAN
 
-Este proyecto es un juego basado en el clásico **Pacman**, desarrollado como parte de un proyecto de grado medio de sistemas microinformáticos y redes en la asignatura HLC cuando empecé mis primeros pasos en el mundo de la programación. El juego está implementado utilizando **JavaScript** y el framework **Phaser.js**.
+A browser version of the classic **Pac-Man**, built with **JavaScript** and **Phaser 3**.
+It started as a project for my vocational degree (HLC) when I was taking my first steps in programming, and I have since reworked it.
 
-## Estructura del Proyecto
+## Features
 
-El proyecto contiene los siguientes archivos y directorios:
+- Responsive board: it fits any screen size.
+- Score, best score (saved in the browser) and three lives.
+- Four ghosts with their own colour and route.
+- Keyboard (arrows or WASD), swipes and on-screen arrows on touch devices.
+- Turns are remembered for a moment, so pressing a direction just before a corner still works.
+- Start, game over and victory screens, sound effects and a mute button.
 
-- **index.html**: Archivo principal del juego que carga los scripts y define la estructura básica de la página.
-- **menu.html**: Archivo HTML que contiene el menú principal del juego.
-- **JUEGO.html**: Archivo HTML que contiene el juego en sí.
-- **Main.js**: Script principal donde se maneja la lógica del juego.
-- **phaser.js**: Archivo del framework Phaser.js.
-- **assets/**: Directorio que contiene los recursos gráficos y de audio utilizados en el juego (como imágenes, sprites, sonidos, etc.).
+## Play
 
-## Cómo Jugar
+The game needs a local web server (browsers block loading assets from `file://`):
 
-1. Abre `menu.html` en tu navegador web.
-2. Haz clic en el botón que aparece en el menú para comenzar el juego.
-3. Controla a Pacman utilizando las teclas de dirección para moverte a través del laberinto.
-4. Tu objetivo es recolectar todos los puntos mientras evitas a los fantasmas.
+```bash
+npx serve .
+# or
+python -m http.server 8000
+```
 
-## Requisitos
+Then open the address it prints and press **JUGAR**.
 
-Para ejecutar este proyecto, necesitarás:
+## Controls
 
-- Un navegador web moderno compatible con HTML5 y JavaScript.
-- El archivo `phaser.js` incluido en el proyecto.
+| Action | Keyboard | Touch |
+|---|---|---|
+| Move | Arrow keys or WASD | Swipe, or the on-screen arrows |
 
-## Instalación
+Eat all 332 dots without losing your three lives.
 
-1. Clona este repositorio en tu máquina local.
-   ```bash
-   git clone https://github.com/tu-usuario/pacman-proyecto.git
-   ```
+## Project structure
 
-2. Navega al directorio del proyecto.
-  ```bash
-  cd pacman-proyecto
-  ```
+- `index.html`: page layout, HUD and overlays.
+- `style.css`: look and feel.
+- `game.js`: game logic (scene, player, ghosts, lives, score).
+- `phaser.js`: the Phaser 3 framework.
+- `assets/`: map (Tiled `.tmx` and `.json`), tilesets, sprites and sounds.
 
-3. Abre el archivo menu.html en tu navegador web para comenzar a jugar.
+## Tech
 
-## Capturas de pantalla
-
-- Menú
-  
-![pacman1](https://github.com/user-attachments/assets/08ccdefb-7833-445f-aa1a-797830b9816e)
-
-- Juego
-
-![pacman2](https://github.com/user-attachments/assets/8894bcfe-50c5-4a4b-a38e-bcb579e8d9be)
-
-
-
-
-
-
-
+`JavaScript` · `Phaser 3` · `HTML5` · `CSS3`
