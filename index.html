@@ -86,7 +86,7 @@
                             </div>
                         </div>
 
-                        <div class="option">
+                        <div class="option" id="theme-row">
                             <span class="option__label" data-i18n="options.theme"></span>
                             <div class="segmented" data-option="theme">
                                 <button class="segmented__button" type="button" data-value="system" data-i18n="theme.system"></button>
@@ -135,6 +135,8 @@
                 </div>
             </div>
         </section>
+
+        <div class="toast" id="toast" role="status" hidden></div>
 
         <nav class="dpad" data-i18n-aria="hud.touch">
             <button class="dpad__button dpad__button--up" data-direction="up" type="button" data-i18n-aria="dir.up">▲</button>

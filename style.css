@@ -665,3 +665,204 @@ body {
         animation: none;
     }
 }
+
+/* Bits style: the whole page in the look of the old arcade. Colours are the classic ones. */
+
+:root[data-style="bits"] {
+    --is-dark: 1;
+    --bg: #000000;
+    --card: #000000;
+    --board: #000000;
+    --text: #ffffff;
+    --muted: #8a8aff;
+    --line: #2121ff;
+    --shadow: none;
+    --maze: #2121ff;
+    --maze-fill: #000000;
+    --maze-flash: #ffffff;
+    --door: #ffb8ff;
+    --dot: #ffb8ae;
+    --pellet: #ffb8ae;
+    --pacman: #ffff00;
+    --scared: #2121ff;
+    --scared-flash: #ffffff;
+    --eyes: #2121ff;
+    --ghost-chaser: #ff0000;
+    --ghost-ambusher: #ffb8ff;
+    --ghost-flanker: #00ffff;
+    --ghost-wanderer: #ffb852;
+    --accent: #ffff00;
+    --font: "Press Start 2P", "Courier New", monospace;
+}
+
+/* Square corners, hard borders, no soft shadows. */
+:root[data-style="bits"] .stat,
+:root[data-style="bits"] .board,
+:root[data-style="bits"] .card,
+:root[data-style="bits"] .choice,
+:root[data-style="bits"] .segmented__button,
+:root[data-style="bits"] .skin,
+:root[data-style="bits"] .button,
+:root[data-style="bits"] .dpad__button,
+:root[data-style="bits"] .last-run {
+    border-radius: 0;
+}
+
+:root[data-style="bits"] .board {
+    border-width: 4px;
+    box-shadow: none;
+}
+
+:root[data-style="bits"] .stat {
+    border-width: 3px;
+}
+
+:root[data-style="bits"] .brand {
+    color: var(--pacman);
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 #e8341c;
+}
+
+:root[data-style="bits"] .stat__label,
+:root[data-style="bits"] .picker__label,
+:root[data-style="bits"] .option__label {
+    font-size: 7px;
+    font-weight: 400;
+    letter-spacing: 0;
+}
+
+:root[data-style="bits"] .stat__value {
+    font-size: 14px;
+    font-weight: 400;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) {
+    background: rgba(0, 0, 0, 0.86);
+    backdrop-filter: none;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .card {
+    border: 4px solid var(--line);
+    box-shadow: none;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .overlay__title,
+:root[data-style="bits"] .overlay:not(.overlay--menu) .screen__title {
+    color: var(--pacman);
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 0;
+    line-height: 1.4;
+    text-transform: uppercase;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .overlay__title--lose {
+    color: #ff0000;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .overlay__text,
+:root[data-style="bits"] .overlay:not(.overlay--menu) .overlay__hint {
+    font-size: 8px;
+    font-weight: 400;
+    line-height: 2;
+    text-transform: uppercase;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .button {
+    border: 4px solid var(--line);
+    background: #000;
+    color: var(--pacman);
+    font: 400 12px var(--font);
+    text-transform: uppercase;
+    transition: none;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .button--soft {
+    color: #fff;
+}
+
+:root[data-style="bits"] .overlay:not(.overlay--menu) .button:hover,
+:root[data-style="bits"] .overlay:not(.overlay--menu) .button:focus-visible {
+    transform: none;
+    filter: none;
+    border-color: var(--pacman);
+}
+
+:root[data-style="bits"] .choice {
+    border-width: 4px;
+}
+
+:root[data-style="bits"] .choice__name {
+    font-size: 11px;
+    font-weight: 400;
+    text-transform: uppercase;
+}
+
+:root[data-style="bits"] .choice__desc,
+:root[data-style="bits"] .choice__meta {
+    font-size: 7px;
+    font-weight: 400;
+    line-height: 1.9;
+    text-transform: uppercase;
+}
+
+:root[data-style="bits"] .choice:hover:not(:disabled),
+:root[data-style="bits"] .choice:focus-visible {
+    transform: none;
+}
+
+:root[data-style="bits"] .segmented__button,
+:root[data-style="bits"] .skin {
+    border-width: 3px;
+    font: 400 8px var(--font);
+    text-transform: uppercase;
+}
+
+:root[data-style="bits"] .skin {
+    font-size: 6px;
+}
+
+:root[data-style="bits"] .dpad__button {
+    border: 3px solid var(--line);
+    background: #000;
+}
+
+/* Skins and the light/dark theme only exist in the soft HD style. */
+:root[data-style="bits"] #open-skins,
+:root[data-style="bits"] #theme-row {
+    display: none;
+}
+
+/* Unlock message over the board */
+
+.toast {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 10;
+    max-width: calc(100% - 24px);
+    padding: 12px 16px;
+    border: 3px solid var(--accent);
+    background: var(--card);
+    color: var(--text);
+    font: 800 13px var(--font);
+    text-align: center;
+    transform: translateX(-50%);
+    box-shadow: var(--shadow);
+}
+
+:root[data-style="bits"] .toast {
+    border-radius: 0;
+    background: #000;
+    color: var(--pacman);
+    font: 400 9px var(--font);
+    line-height: 1.8;
+    text-transform: uppercase;
+}
+
+.toast[hidden] {
+    display: none;
+}

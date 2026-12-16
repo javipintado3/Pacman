@@ -1,6 +1,7 @@
 // Best scores (one per style and mode) and the last style and mode played.
 
 import { MODES, STYLES } from './config.js';
+import { isUnlocked } from './unlocks.js';
 
 const BEST_KEY = 'pacman-best-scores';
 const OLD_BEST_KEY = 'pacman-best-score';
@@ -38,7 +39,7 @@ export function setBest(style, mode, score) {
 
 export function getLastRun() {
     const saved = readJson(LAST_RUN_KEY);
-    const isPlayable = STYLES[saved?.style]?.available && MODES[saved?.mode]?.available;
+    const isPlayable = STYLES[saved?.style]?.available && isUnlocked(STYLES[saved.style]) && MODES[saved?.mode]?.available;
     return isPlayable ? { style: saved.style, mode: saved.mode } : null;
 }
 

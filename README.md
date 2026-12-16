@@ -1,34 +1,36 @@
 # PAC-MAN
 
 A browser version of the classic **Pac-Man**, built with plain **JavaScript** and the Canvas API. No frameworks, no build step.
-It started as a project for my vocational degree (HLC) when I was taking my first steps in programming, and I have reworked it twice since.
+It started as a project for my vocational degree (HLC) when I was taking my first steps in programming, and I have rebuilt it since.
 
 ## Versions
 
 | Version | What it is |
 |---|---|
 | [v1.0.0](https://github.com/javipintado3/Pacman/tree/v1.0.0) | The original school project, kept as it was. |
-| [v2.0.0](https://github.com/javipintado3/Pacman/tree/v2.0.0) | Rebuilt as one responsive page with HUD, lives and overlays (Phaser 3). |
-| **v3.0.0** (this one) | A new minimalist design, a new maze, chasing ghosts, power pellets, levels and skins. |
+| **v2** (this one) | A full rebuild: old arcade look, a main menu with options, chasing ghosts, levels and an unlockable soft HD style. |
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/menu.jpg" alt="Menu with the skin picker" width="32%" />
-  <img src="docs/screenshots/game-light.jpg" alt="Light theme" width="32%" />
-  <img src="docs/screenshots/game-dark.jpg" alt="Dark theme" width="32%" />
+  <img src="docs/screenshots/menu.png" alt="Main menu in the old arcade style" width="32%" />
+  <img src="docs/screenshots/game-bits.png" alt="Game in the Bits style" width="32%" />
+  <img src="docs/screenshots/game-hd.png" alt="Game in the HD style" width="32%" />
 </p>
 
 ## Features
 
-- **Minimalist design** with rounded shapes and pastel colours, in light and dark theme (it follows your system, or switch it with the **Tema** button).
-- **Skins** chosen from the menu: Pac-Man (classic, cheese, cookie, watermelon, moon) and ghosts (classic, cat, bubble, robot, pumpkin). Everything is drawn with code, so there are no image files.
+- **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a soft pastel look with rounded shapes, skins and a light/dark theme. HD is locked at first and unlocks when you reach **level 3**.
+- **Animated main menu** in pixels: Pac-Man crosses the screen eating dots with four ghosts behind him, grabs a power pellet and chases them away.
+- **Options:** volume and mute, language (Spanish or English), theme, reduced effects and fullscreen.
 - **Chasing ghosts**: each one has its own personality (chase, ambush, flank, wander) and they alternate between chasing and scattering to their corners.
 - **Power pellets**: eat one and the ghosts get scared, so you can eat them for more points.
 - **Levels and fruit**: each level is faster, and a fruit shows up twice per level.
-- Score, best score (saved in the browser), lives, pause (`P`) and a mute button.
+- **Skins** in the HD style: Pac-Man (classic, cheese, cookie, watermelon, moon) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code.
+- Score, one best score per style and mode (saved in the browser), lives and pause (`P`).
 - Responsive: keyboard (arrows or WASD), swipes and on-screen arrows on touch devices.
-- Turns are remembered for a moment, so pressing a direction just before a corner still works.
+
+More is planned (extra modes, nastier ghosts, unlockable skins, a second maze): see [the plan](docs/PLAN-MENU-Y-MODOS.md) and the open issues.
 
 ## Play
 
@@ -40,7 +42,7 @@ npx serve .
 python -m http.server 8000
 ```
 
-Then open the address it prints, pick your skins and press **Jugar**.
+Then open the address it prints and press **Jugar**.
 
 ## Controls
 
@@ -51,12 +53,16 @@ Then open the address it prints, pick your skins and press **Jugar**.
 
 ## Project structure
 
-- `index.html`: page layout, HUD, overlays and skin picker.
-- `style.css`: look and feel, with the light and dark palettes as CSS variables.
-- `js/config.js`: the maze, speeds and the rules of each level.
+See [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) for the full guide. In short:
+
+- `index.html`: page layout, HUD and the menu screens.
+- `style.css`: the two looks, as CSS variables, plus the menu styles.
+- `js/config.js`: maze, speeds, styles, modes and the rules of each level.
 - `js/game.js`: game logic (movement, ghost AI, scoring, lives, levels).
-- `js/render.js`: everything drawn on the canvas, including the skins.
-- `js/ui.js`: HUD, overlays, theme, skin picker and touch controls.
+- `js/render.js`: everything drawn on the canvas, in both styles.
+- `js/ui.js`: HUD, menu screens, options and touch controls.
+- `js/menu-scene.js`, `js/pixel-sprites.js`: the pixel-art menu animation and sprites.
+- `js/i18n.js`, `js/records.js`, `js/unlocks.js`: texts, best scores and unlocks.
 - `assets/`: sound effects.
 
 ## Tech

@@ -23,15 +23,17 @@ const TEXTS = {
         'menu.hint': 'Flechas o WASD · P para pausar · en el móvil, desliza el dedo',
         'back': 'Atrás',
         'soon': 'Próximamente',
+        'locked': 'Bloqueado · Nivel {n}',
+        'unlocked.style': '¡Desbloqueado el estilo {name}!',
         'record': 'Récord {n}',
 
         'play.styleTitle': 'Elige un estilo',
         'play.modeTitle': 'Elige un modo',
 
         'style.hd.name': 'HD',
-        'style.hd.desc': 'Formas redondeadas, colores pastel y tema claro u oscuro.',
+        'style.hd.desc': 'El aspecto suave: formas redondeadas, colores pastel y skins.',
         'style.bits.name': 'Bits',
-        'style.bits.desc': 'Arcade retro: fondo negro, paredes azules y píxeles.',
+        'style.bits.desc': 'Arcade de bits antiguos: fondo negro, paredes azules y píxeles.',
 
         'mode.classic.name': 'Clásico',
         'mode.classic.desc': '3 vidas y sin límite de tiempo.',
@@ -103,15 +105,17 @@ const TEXTS = {
         'menu.hint': 'Arrows or WASD · P to pause · on mobile, swipe',
         'back': 'Back',
         'soon': 'Coming soon',
+        'locked': 'Locked · Level {n}',
+        'unlocked.style': 'Unlocked the {name} style!',
         'record': 'Best {n}',
 
         'play.styleTitle': 'Choose a style',
         'play.modeTitle': 'Choose a mode',
 
         'style.hd.name': 'HD',
-        'style.hd.desc': 'Rounded shapes, pastel colours and a light or dark theme.',
+        'style.hd.desc': 'The soft look: rounded shapes, pastel colours and skins.',
         'style.bits.name': 'Bits',
-        'style.bits.desc': 'Retro arcade: black background, blue walls and pixels.',
+        'style.bits.desc': 'Old arcade bits: black background, blue walls and pixels.',
 
         'mode.classic.name': 'Classic',
         'mode.classic.desc': '3 lives and no time limit.',

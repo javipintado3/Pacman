@@ -240,9 +240,11 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | El menú principal ocupa todo el tablero y tiene una escena animada (Pac-Man comiendo y persiguiendo fantasmas). |
 | 2026-12-16 | **El menú principal es de bits antiguos**: negro, fuente de píxeles, título estilo logo arcade, sprites de píxeles. Fuera el degradado y los destellos dorados. |
 
+| 2026-12-16 | **Todo el juego es arcade por defecto**: menús, marcador y partida. El estilo **Bits** pasa a ser el estilo de inicio y es jugable ya (laberinto hueco azul, puntos cuadrados, sprites de píxeles; de momento con el mapa actual 21×24). |
+| 2026-12-16 | **El estilo HD (el pastel de antes) se desbloquea** al llegar al **nivel 3**. Hasta entonces sale con candado ("Bloqueado · Nivel 3"). Se guarda el nivel más alto alcanzado (`pacman-unlocks`) y sale un aviso al conseguirlo. Skins y tema claro/oscuro solo existen en HD. |
+| 2026-12-16 | Permiso de Javier para ir subiendo, mergeando y creando issues en el repo sin pedirlo cada vez. |
+
 ### Pendiente de decidir por esa línea
-- El resto de pantallas del menú (estilo, modo, opciones, skins) siguen con el aspecto suave HD. ¿Pasarlas también al aspecto arcade? Tienen texto más largo, así que habría que cuidar la legibilidad con la fuente de píxeles.
-- La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.
 
 ### Issues en GitHub
 Cada trozo pendiente tiene su issue en `javipintado3/Pacman`: #1 modos de juego, #2 fantasmas más duros, #3 skins con candado, #4 tarjetas de skin, #5 estilo Bits en la partida, #6 mapa 28×31, #7 resto de pantallas en aspecto arcade, #8 opciones extra, #9 pruebas a mano.

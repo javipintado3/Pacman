@@ -5,11 +5,14 @@ import { applyTranslations, getLang, setLang, t } from './i18n.js';
 import { createMenuScene } from './menu-scene.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhost, paintPacman, readTheme } from './render.js';
 import { getBest, getLastRun } from './records.js';
+import { isUnlocked } from './unlocks.js';
 
 const SKINS_KEY = 'pacman-skins';
 const THEME_KEY = 'pacman-theme';
 const OPTIONS_KEY = 'pacman-options';
 const SWIPE_MIN_DISTANCE = 30;
+const TOAST_MS = 4000;
+const DEFAULT_STYLE = 'bits';
 const PREVIEW_SIZE = 96;
 // Previews use a different ghost colour per skin, so the options also show the palette.
 const PREVIEW_GHOST_IDS = ['chaser', 'ambusher', 'flanker', 'wanderer', 'chaser'];
@@ -24,6 +27,7 @@ const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChang
 
 let currentScreen = 'menu';
 let menuScene = null;
+let toastTimer = null;
 let pendingStyle = 'hd';
 let messageAction = 'resume';
 
@@ -103,6 +107,24 @@ export const ui = {
         });
     },
 
+    // The whole page takes the look of the chosen style: 'bits' (old arcade) or 'hd' (soft pastel).
+    setStyle(style) {
+        document.documentElement.dataset.style = style;
+        actions.themeChanged();
+        renderPreviews();
+    },
+
+    // A short message over the board, e.g. when something gets unlocked.
+    toast(text) {
+        const box = element('toast');
+        box.textContent = text;
+        box.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            box.hidden = true;
+        }, TOAST_MS);
+    },
+
     // --- Screens -------------------------------------------------------------------
 
     showScreen(name) {
@@ -146,6 +168,9 @@ export const ui = {
         if (savedTheme() !== 'system') {
             document.documentElement.dataset.theme = savedTheme();
         }
+
+        document.documentElement.dataset.style = getLastRun()?.style ?? DEFAULT_STYLE;
+        actions.themeChanged();
 
         bindMenu();
         bindOptions();
@@ -191,11 +216,12 @@ function renderChoices(containerId, items, kind, describe) {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'choice';
-        card.disabled = !item.available;
+        const isLocked = !isUnlocked(item);
+        card.disabled = !item.available || isLocked;
         card.innerHTML = `
             <span class="choice__name">${t(`${kind}.${item.id}.name`)}</span>
             <span class="choice__desc">${t(`${kind}.${item.id}.desc`)}</span>
-            <span class="choice__meta">${item.available ? meta : t('soon')}</span>`;
+            <span class="choice__meta">${isLocked ? t('locked', { n: item.unlockLevel }) : item.available ? meta : t('soon')}</span>`;
         card.addEventListener('click', onPick);
         container.appendChild(card);
     });

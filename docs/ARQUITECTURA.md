@@ -14,6 +14,8 @@ Pacman/
 │   ├── render.js     Pintor: dibuja todo en el canvas, incluidas las skins
 │   ├── ui.js         La página alrededor: marcador, pantallas del menú, opciones, skins, controles táctiles
 │   ├── menu-scene.js Animación del menú en píxeles: Pac-Man come puntos, la bola de poder y persigue a los fantasmas
+│   ├── pixel-sprites.js Sprites de píxeles (Pac-Man y fantasmas) para el menú y el estilo Bits
+│   ├── unlocks.js    Qué está desbloqueado (el nivel más alto alcanzado)
 │   ├── i18n.js       Textos en español e inglés (t('clave'))
 │   └── records.js    Récords por estilo y modo, y última partida
 ├── assets/           3 sonidos (comer, morir, victoria)
@@ -55,6 +57,15 @@ pause / over  (pantalla "message": Seguir o Reintentar, y Menú)
 - **Textos:** todo lo que se lee está en `i18n.js`. El HTML usa `data-i18n="clave"` y el JS usa `t('clave', { valores })`.
 - **"Menú" a mitad de partida** abandona la partida (`game.toMenu()`).
 
+## Estilos: Bits y HD
+
+La página entera toma el aspecto del estilo elegido con `document.documentElement.dataset.style` (`bits` o `hd`); `ui.setStyle(estilo)` lo cambia y avisa al juego.
+
+- **Bits** (por defecto): paleta arcade en variables CSS (`:root[data-style="bits"]`), fuente Press Start 2P, esquinas cuadradas. En `render.js`, `setRenderStyle("bits")` dibuja el laberinto hueco, puntos cuadrados y sprites de píxeles (`pixel-sprites.js`).
+- **HD:** el aspecto pastel con tema claro/oscuro y skins. Está **bloqueado** hasta llegar al nivel 3 (`unlockLevel` en `STYLES`, `config.js`). `game.startLevel` llama a `recordLevel(nivel)` y, si algo se desbloquea, `ui.toast(...)` lo avisa.
+- Skins y tema claro/oscuro solo existen en HD (en Bits sus controles se ocultan).
+- El menú principal es **siempre** arcade, sea cual sea el estilo elegido.
+
 ## El juego (js/game.js)
 
 Una clase `Game` con un **estado** (`status`):
@@ -95,6 +106,7 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 | `pacman-skins` | Skin elegida de Pac-Man y de fantasmas |
 | `pacman-options` | Volumen, silencio y efectos |
 | `pacman-lang` | Idioma |
+| `pacman-unlocks` | Nivel más alto alcanzado (desbloquea estilos) |
 | `pacman-theme` | Tema claro u oscuro (si no existe, el del sistema) |
 
 ## Dónde tocar según lo que se quiera añadir

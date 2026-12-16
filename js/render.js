@@ -1,9 +1,20 @@
 // Everything that draws on the canvas. No game rules live here.
 
 import { COLS, DOOR_CHAR, FRUIT_SPOT, MAZE, ROWS, TILE } from './config.js';
+import { SPRITE, ghostBodyPixels, pacmanPixels, paintGhostFace, paintPixels } from './pixel-sprites.js';
 
 const FULL_CIRCLE = Math.PI * 2;
 const mazeLayers = new Map();
+
+// 'hd' is the soft pastel look; 'bits' is the old arcade look (hollow walls, square dots, pixel sprites).
+let renderStyle = 'hd';
+const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
+const isBits = () => renderStyle === 'bits';
+
+export function setRenderStyle(style) {
+    renderStyle = style;
+    mazeLayers.clear();
+}
 
 // Colours come from CSS variables, so light and dark themes only need a stylesheet change.
 export function readTheme() {
@@ -126,6 +137,22 @@ export function drawDots(ctx, theme, dots, time) {
             const cx = (col + 0.5) * TILE;
             const cy = (row + 0.5) * TILE;
 
+            if (isBits()) {
+                // Square dots; the power pellets blink on and off like the arcade.
+                if (kind === 'o') {
+                    if (Math.floor(time * 4) % 2 === 0) {
+                        ctx.fillStyle = theme.pellet;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, TILE * 0.28, 0, FULL_CIRCLE);
+                        ctx.fill();
+                    }
+                } else {
+                    ctx.fillStyle = theme.dot;
+                    ctx.fillRect(Math.round(cx - TILE * 0.07), Math.round(cy - TILE * 0.07), Math.round(TILE * 0.14), Math.round(TILE * 0.14));
+                }
+                continue;
+            }
+
             ctx.beginPath();
             if (kind === 'o') {
                 const pulse = 0.25 + 0.04 * Math.sin(time * 6);
@@ -232,6 +259,10 @@ export function drawPacman(ctx, theme, skinKey, pacman, time, dying) {
     if (dying !== null) {
         // The mouth opens until nothing is left of Pac-Man.
         mouth = 0.04 + dying * 0.96;
+    }
+    if (isBits()) {
+        paintPixels(ctx, pacmanPixels(mouth * Math.PI, facing), cx, cy, (TILE * 0.95) / SPRITE, theme.pacman);
+        return;
     }
     paintPacman(ctx, theme, skinKey, cx, cy, TILE * 0.43, facing, mouth);
 }
@@ -461,6 +492,17 @@ export function drawGhost(ctx, theme, skinKey, ghost, time) {
     const cx = (ghost.x + 0.5) * TILE;
     const bob = ghost.mode === 'house' ? Math.sin(time * 6 + ghost.startCol * 1.7) * 3 : 0;
     const cy = (ghost.y + 0.5) * TILE + bob;
+
+    if (isBits()) {
+        const pixelSize = (TILE * 0.95) / SPRITE;
+        const scared = ghost.mode === 'frightened';
+        if (ghost.mode !== 'eaten') {
+            const color = ghostBodyColor(theme, ghost.id, ghost.mode, ghost.frightenedLeftMs, time);
+            paintPixels(ctx, ghostBodyPixels(Math.floor(time * 6) % 2), cx, cy, pixelSize, color);
+        }
+        paintGhostFace(ctx, cx, cy, pixelSize, ghost.dir, scared, '#ffffff', theme.maze);
+        return;
+    }
     paintGhost(ctx, theme, skinKey, ghost.id, cx, cy, TILE * 0.42, ghost.dir, time, ghost);
 }
 
@@ -524,7 +566,7 @@ export function drawParticles(ctx, particles) {
 }
 
 export function drawFloatingTexts(ctx, theme, texts) {
-    ctx.font = `800 ${TILE * 0.42}px Nunito, system-ui, sans-serif`;
+    ctx.font = isBits() ? `${Math.round(TILE * 0.3)}px ${PIXEL_FONT}` : `800 ${TILE * 0.42}px Nunito, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const text of texts) {
@@ -536,7 +578,7 @@ export function drawFloatingTexts(ctx, theme, texts) {
 }
 
 export function drawBanner(ctx, theme, label) {
-    ctx.font = `800 ${TILE * 0.62}px Nunito, system-ui, sans-serif`;
+    ctx.font = isBits() ? `${Math.round(TILE * 0.42)}px ${PIXEL_FONT}` : `800 ${TILE * 0.62}px Nunito, system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 8;

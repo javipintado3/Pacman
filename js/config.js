@@ -58,9 +58,10 @@ export const DIR_LIST = [DIRS.up, DIRS.left, DIRS.down, DIRS.right];
 
 // Looks and rules the player picks before a game. Only the available ones can be played for now;
 // the names and descriptions live in i18n.js (style.<id>.name, mode.<id>.desc...).
+// `unlockLevel`: the player must have reached that level (in any game) to pick it.
 export const STYLES = {
-    hd: { id: 'hd', available: true },
-    bits: { id: 'bits', available: false },
+    bits: { id: 'bits', available: true, unlockLevel: 1 },
+    hd: { id: 'hd', available: true, unlockLevel: 3 },
 };
 
 export const MODES = {

@@ -4,8 +4,8 @@
 // Everything is a function of time, so a frame can be drawn for any moment (handy for testing).
 
 import { GHOST_POINTS } from './config.js';
+import { SPRITE, ghostBodyPixels, pacmanPixels } from './pixel-sprites.js';
 
-const SPRITE = 14; // sprites are 14 x 14 pixels
 const COLORS = {
     pacman: '#ffff00',
     dot: '#ffb8ae',
@@ -23,49 +23,6 @@ const PAUSE_SECONDS = 0.8;
 const SCORE_SECONDS = 0.9;
 // With reduced effects the scene stays frozen at a pose that looks good.
 const FROZEN_AT_SECONDS = 2.2;
-
-// --- Pixel sprites -------------------------------------------------------------------
-
-// Pac-Man: a disc with a wedge cut out in the direction he faces. `open` is the half-angle of the mouth.
-function pacmanPixels(open, facing) {
-    const pixels = [];
-    const center = (SPRITE - 1) / 2;
-    for (let y = 0; y < SPRITE; y++) {
-        for (let x = 0; x < SPRITE; x++) {
-            const dx = (x - center) * facing;
-            const dy = y - center;
-            const insideDisc = dx * dx + dy * dy <= 6.6 * 6.6;
-            const inMouth = open > 0 && dx > 0 && Math.abs(Math.atan2(dy, dx)) < open;
-            if (insideDisc && !inMouth) {
-                pixels.push([x, y]);
-            }
-        }
-    }
-    return pixels;
-}
-
-// A ghost: round head, straight sides and a zig-zag bottom that alternates between two frames.
-function ghostBodyPixels(feetFrame) {
-    const pixels = [];
-    const center = (SPRITE - 1) / 2;
-    for (let y = 0; y < SPRITE; y++) {
-        for (let x = 0; x < SPRITE; x++) {
-            const dx = x - center;
-            const dy = y - center;
-            const inHead = y > center ? true : dx * dx + dy * dy <= 6.9 * 6.9;
-            const phase = (x + feetFrame * 2) % 4;
-            const isNotch = (y === SPRITE - 1 && phase < 2) || (y === SPRITE - 2 && phase === 0);
-            if (inHead && !isNotch) {
-                pixels.push([x, y]);
-            }
-        }
-    }
-    return pixels;
-}
-
-const PACMAN_FRAMES = [0, 0.5, 0.95, 0.5].map((open) => pacmanPixels(open, 1));
-const PACMAN_FRAMES_LEFT = [0, 0.5, 0.95, 0.5].map((open) => pacmanPixels(open, -1));
-const GHOST_BODIES = [ghostBodyPixels(0), ghostBodyPixels(1)];
 
 // Tiny 3 x 5 digits for the points that pop up when a ghost is eaten.
 const DIGITS = {
@@ -101,7 +58,7 @@ export function createMenuScene(canvas) {
         const frame = Math.floor(time * 6) % 2;
 
         if (mode !== 'eaten') {
-            plot(GHOST_BODIES[frame], left, top, mode === 'scared' ? COLORS.scared : COLORS.ghosts[colorIndex]);
+            plot(ghostBodyPixels(frame), left, top, mode === 'scared' ? COLORS.scared : COLORS.ghosts[colorIndex]);
         }
 
         if (mode === 'scared') {
@@ -203,8 +160,8 @@ export function createMenuScene(canvas) {
         });
 
         if (isRunning && pacX > -SPRITE && pacX < width + SPRITE) {
-            const frames = facing > 0 ? PACMAN_FRAMES : PACMAN_FRAMES_LEFT;
-            const frame = frames[Math.floor(time * 12) % frames.length];
+            const open = [0, 0.5, 0.95, 0.5][Math.floor(time * 12) % 4];
+            const frame = pacmanPixels(open, facing > 0 ? 0 : Math.PI);
             plot(frame, Math.round(pacX - SPRITE / 2), laneY - SPRITE / 2, COLORS.pacman);
         }
 

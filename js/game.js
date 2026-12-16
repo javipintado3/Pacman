@@ -27,11 +27,12 @@ import {
     levelSettings,
 } from './config.js';
 import { t } from './i18n.js';
+import { recordLevel } from './unlocks.js';
 import { getBest, getLastRun, setBest, setLastRun } from './records.js';
 import * as view from './render.js';
 import { ui } from './ui.js';
 
-const DEFAULT_RUN = { style: 'hd', mode: 'classic' };
+const DEFAULT_RUN = { style: 'bits', mode: 'classic' };
 const CATCH_DISTANCE = 0.55;
 const TURN_MEMORY_SECONDS = 0.7;
 const MAX_FRAME_SECONDS = 0.05;
@@ -155,6 +156,10 @@ class Game {
         this.fruit = null;
         this.resetPositions();
         this.refreshHud();
+
+        for (const { item } of recordLevel(this.level)) {
+            ui.toast(t('unlocked.style', { name: t(`style.${item.id}.name`) }));
+        }
     }
 
     // Used at the start of a level and after losing a life: the dots stay as they are.
@@ -192,6 +197,7 @@ class Game {
         this.run = run;
         this.best = getBest(run.style, run.mode);
         setLastRun(run);
+        ui.setStyle(run.style);
         this.paused = false;
         this.newGame();
         ui.hideOverlay();
@@ -213,6 +219,7 @@ class Game {
     }
 
     refreshTheme() {
+        view.setRenderStyle(this.run.style);
         this.theme = view.readTheme();
         view.resetRenderCache();
     }
