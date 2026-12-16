@@ -167,8 +167,8 @@ class Game {
         this.canvas.width = this.maze.cols * TILE;
         this.canvas.height = this.maze.rowCount * TILE;
         // A smaller maze is shown smaller, so every maze has tiles of the same size on screen.
-        this.canvas.style.width = `${(this.maze.cols / MAX_COLS) * 100}%`;
-        this.canvas.style.height = `${(this.maze.rowCount / MAX_ROWS) * 100}%`;
+        this.canvas.style.setProperty('--maze-w', `${(this.maze.cols / MAX_COLS) * 100}%`);
+        this.canvas.style.setProperty('--maze-h', `${(this.maze.rowCount / MAX_ROWS) * 100}%`);
         this.diedThisLevel = false;
         this.settings = levelSettings(this.level);
         this.settings.ghostSpeed *= this.mode.ghostSpeedScale;

@@ -218,8 +218,8 @@ body {
 #canvas {
     display: block;
     flex: none;
-    width: 100%;
-    height: 100%;
+    width: var(--maze-w, 100%);
+    height: var(--maze-h, 100%);
     object-fit: contain;
 }
 
@@ -1203,4 +1203,25 @@ body {
 .style-switch__button[aria-disabled="true"] {
     cursor: help;
     opacity: 0.55;
+}
+
+/* On a phone every maze uses the whole width of the board, so none of them looks tiny. */
+@media (max-width: 700px) {
+    #canvas {
+        width: 100%;
+        height: 100%;
+    }
+}
+
+/* HD: the menu animation fades at both sides instead of cutting the sprites. */
+:root[data-style="hd"] .menu-scene {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+/* HD: digits and the help mark in the body font (the display font crosses its zeros). */
+:root[data-style="hd"] .stat__value,
+:root[data-style="hd"] .help-button {
+    font-family: var(--font-body);
+    font-weight: 900;
 }
