@@ -39,7 +39,7 @@ export function setBest(style, mode, score) {
 
 export function getLastRun() {
     const saved = readJson(LAST_RUN_KEY);
-    const isPlayable = STYLES[saved?.style]?.available && isUnlocked(STYLES[saved.style]) && MODES[saved?.mode]?.available;
+    const isPlayable = STYLES[saved?.style]?.available && isUnlocked('style', saved.style) && MODES[saved?.mode]?.available;
     return isPlayable ? { style: saved.style, mode: saved.mode } : null;
 }
 

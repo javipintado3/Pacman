@@ -27,11 +27,11 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 - **Chasing ghosts** with their own personalities (chase, ambush, flank, wander). You start with two and more join as you level up, including three nastier ones: a **rager** that speeds up as the dots run out, a **mirror** that comes at you from the opposite side, and an **immune** one that power pellets do not scare.
 - **Power pellets**: eat one and the ghosts get scared, so you can eat them for more points.
 - **Levels and fruit**: each level is faster, and a fruit shows up twice per level.
-- **Skins** in the HD style: Pac-Man (classic, cheese, cookie, watermelon, moon) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code.
+- **Skins in both styles** (smooth in HD, pixel-art in Bits): Pac-Man (classic, cheese, cookie, watermelon, moon and the glossy **Modern**) and ghosts (classic, cat, bubble, robot, pumpkin), all drawn with code. Most are locked at first and open as you reach higher levels; Modern needs level 12 in Classic and every other skin.
 - Score, one best score per style and mode (saved in the browser), lives and pause (`P`).
 - Responsive: keyboard (arrows or WASD), swipes and on-screen arrows on touch devices.
 
-More is planned (extra modes, nastier ghosts, unlockable skins, a second maze): see [the plan](docs/PLAN-MENU-Y-MODOS.md) and the open issues.
+More is planned (animated skin cards, a map for each style and mode): see [the plan](docs/PLAN-MENU-Y-MODOS.md) and the open issues.
 
 ## Play
 

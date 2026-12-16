@@ -1,7 +1,7 @@
 // Everything that draws on the canvas. No game rules live here.
 
 import { COLS, DOOR_CHAR, FRUIT_SPOT, MAZE, ROWS, TILE } from './config.js';
-import { SPRITE, ghostBodyPixels, pacmanPixels, paintGhostFace, paintPixels } from './pixel-sprites.js';
+import { SPRITE, pacmanPixelColor, pacmanPixels, paintGhostFace, paintGhostPixels, paintPixels } from './pixel-sprites.js';
 
 const FULL_CIRCLE = Math.PI * 2;
 const mazeLayers = new Map();
@@ -227,6 +227,21 @@ export const PACMAN_SKINS = {
             }
         },
     },
+    modern: {
+        fill: () => '#ffd23a',
+        // A glossy sphere: a bright highlight up left and a darker rim, like a 3D ball.
+        decorate: (ctx, cx, cy, r) => {
+            const shade = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
+            shade.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            shade.addColorStop(0.3, 'rgba(255, 255, 255, 0)');
+            shade.addColorStop(0.72, 'rgba(217, 140, 0, 0)');
+            shade.addColorStop(1, 'rgba(190, 110, 0, 0.6)');
+            ctx.fillStyle = shade;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, FULL_CIRCLE);
+            ctx.fill();
+        },
+    },
 };
 
 export function paintPacman(ctx, theme, skinKey, cx, cy, radius, facing, mouth) {
@@ -250,6 +265,15 @@ export function paintPacman(ctx, theme, skinKey, cx, cy, radius, facing, mouth) 
     ctx.fill();
 }
 
+// Draws a Pac-Man skin in the active style: pixels in Bits, smooth shapes in HD. Also used by the skin previews.
+export function paintPacmanSkin(ctx, theme, skinKey, cx, cy, radius, facing, mouth) {
+    if (isBits()) {
+        paintPixels(ctx, pacmanPixels(mouth * Math.PI, facing), cx, cy, (radius * 2.2) / SPRITE, (x, y) => pacmanPixelColor(skinKey, x, y, theme));
+        return;
+    }
+    paintPacman(ctx, theme, skinKey, cx, cy, radius, facing, mouth);
+}
+
 export function drawPacman(ctx, theme, skinKey, pacman, time, dying) {
     const cx = (pacman.x + 0.5) * TILE;
     const cy = (pacman.y + 0.5) * TILE;
@@ -263,11 +287,7 @@ export function drawPacman(ctx, theme, skinKey, pacman, time, dying) {
         // The mouth opens until nothing is left of Pac-Man.
         mouth = 0.04 + dying * 0.96;
     }
-    if (isBits()) {
-        paintPixels(ctx, pacmanPixels(mouth * Math.PI, facing), cx, cy, (TILE * 0.95) / SPRITE, theme.pacman);
-        return;
-    }
-    paintPacman(ctx, theme, skinKey, cx, cy, TILE * 0.43, facing, mouth);
+    paintPacmanSkin(ctx, theme, skinKey, cx, cy, TILE * 0.43, facing, mouth);
 }
 
 // --- Ghost skins -------------------------------------------------------------
@@ -491,22 +511,27 @@ export function paintGhost(ctx, theme, skinKey, ghostId, cx, cy, radius, dir, ti
     }
 }
 
+// Draws a ghost skin in the active style, like `paintPacmanSkin`. `state` is { mode, frightenedLeftMs }.
+export function paintGhostSkin(ctx, theme, skinKey, ghostId, cx, cy, radius, dir, time, state = { mode: 'normal' }) {
+    if (!isBits()) {
+        paintGhost(ctx, theme, skinKey, ghostId, cx, cy, radius, dir, time, state);
+        return;
+    }
+    const pixelSize = (radius * 2.2) / SPRITE;
+    const scared = state.mode === 'frightened';
+    if (state.mode !== 'eaten') {
+        const color = ghostBodyColor(theme, ghostId, state.mode, state.frightenedLeftMs ?? 0, time);
+        paintGhostPixels(ctx, scared ? 'classic' : skinKey, color, cx, cy, pixelSize, Math.floor(time * 6) % 2);
+    }
+    paintGhostFace(ctx, cx, cy, pixelSize, dir, scared, '#ffffff', theme.maze);
+}
+
 export function drawGhost(ctx, theme, skinKey, ghost, time) {
     const cx = (ghost.x + 0.5) * TILE;
     const bob = ghost.mode === 'house' ? Math.sin(time * 6 + ghost.startCol * 1.7) * 3 : 0;
     const cy = (ghost.y + 0.5) * TILE + bob;
 
-    if (isBits()) {
-        const pixelSize = (TILE * 0.95) / SPRITE;
-        const scared = ghost.mode === 'frightened';
-        if (ghost.mode !== 'eaten') {
-            const color = ghostBodyColor(theme, ghost.id, ghost.mode, ghost.frightenedLeftMs, time);
-            paintPixels(ctx, ghostBodyPixels(Math.floor(time * 6) % 2), cx, cy, pixelSize, color);
-        }
-        paintGhostFace(ctx, cx, cy, pixelSize, ghost.dir, scared, '#ffffff', theme.maze);
-        return;
-    }
-    paintGhost(ctx, theme, skinKey, ghost.id, cx, cy, TILE * 0.42, ghost.dir, time, ghost);
+    paintGhostSkin(ctx, theme, skinKey, ghost.id, cx, cy, TILE * 0.42, ghost.dir, time, ghost);
 }
 
 // --- Fruit, effects and text -------------------------------------------------

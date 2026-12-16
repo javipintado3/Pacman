@@ -164,9 +164,11 @@ class Game {
         this.resetPositions();
         this.refreshHud();
 
-        const unlocked = this.mode.countsForUnlocks === false ? [] : recordLevel(this.level);
-        for (const { item } of unlocked) {
-            ui.toast(t('unlocked.style', { name: t(`style.${item.id}.name`) }));
+        const unlocked = recordLevel(this.level, this.run.mode).map(({ kind, id }) =>
+            kind === 'style' ? t('unlocked.style', { name: t(`style.${id}.name`) }) : t('unlocked.skin', { name: t(`skin.${kind}.${id}`) }),
+        );
+        if (unlocked.length > 0) {
+            ui.toast(unlocked.join(' · '));
         }
     }
 

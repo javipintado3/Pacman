@@ -40,15 +40,18 @@ export function pacmanPixels(open, facing) {
 }
 
 // A ghost: round head, straight sides and a zig-zag bottom that alternates between two frames.
-export function ghostBodyPixels(feetFrame) {
-    return remember(`ghost:${feetFrame}`, () => {
+// With `square`, the head is a box (the robot) instead of a dome.
+export function ghostBodyPixels(feetFrame, square = false) {
+    return remember(`ghost:${feetFrame}:${square}`, () => {
         const pixels = [];
         const center = (SPRITE - 1) / 2;
         for (let y = 0; y < SPRITE; y++) {
             for (let x = 0; x < SPRITE; x++) {
                 const dx = x - center;
                 const dy = y - center;
-                const inHead = y > center ? true : dx * dx + dy * dy <= 6.9 * 6.9;
+                const inDome = y > center ? true : dx * dx + dy * dy <= 6.9 * 6.9;
+                const inBox = y >= 2 && !((y === 2) && (x === 0 || x === SPRITE - 1));
+                const inHead = square ? inBox : inDome;
                 const phase = (x + feetFrame * 2) % 4;
                 const isNotch = (y === SPRITE - 1 && phase < 2) || (y === SPRITE - 2 && phase === 0);
                 if (inHead && !isNotch) {
@@ -62,11 +65,12 @@ export function ghostBodyPixels(feetFrame) {
 
 // Draws a sprite centred on (cx, cy) with each art pixel `pixelSize` wide. Edges are rounded
 // to whole pixels so neighbouring squares never leave seams.
+// `color` is one colour, or a function (x, y) => colour to paint each pixel differently.
 export function paintPixels(ctx, pixels, cx, cy, pixelSize, color) {
     const left = cx - (SPRITE * pixelSize) / 2;
     const top = cy - (SPRITE * pixelSize) / 2;
-    ctx.fillStyle = color;
     for (const [x, y] of pixels) {
+        ctx.fillStyle = typeof color === 'function' ? color(x, y) : color;
         const x0 = Math.round(left + x * pixelSize);
         const y0 = Math.round(top + y * pixelSize);
         ctx.fillRect(x0, y0, Math.round(left + (x + 1) * pixelSize) - x0, Math.round(top + (y + 1) * pixelSize) - y0);
@@ -98,5 +102,67 @@ export function paintGhostFace(ctx, cx, cy, pixelSize, dir, scared, eyeColor, pu
     for (const eyeX of [3, 8]) {
         paintBlock(ctx, cx, cy, pixelSize, eyeX, 4, 3, 4, eyeColor);
         paintBlock(ctx, cx, cy, pixelSize, eyeX + 0.5 + shiftX * 0.5, 5 + 0.5 + shiftY * 1, 2, 2, pupilColor);
+    }
+}
+
+// --- Skins in pixels ------------------------------------------------------------------
+
+const SPOTS = {
+    cheese: [[4, 3], [5, 3], [9, 7], [9, 8], [3, 8], [6, 10]],
+    cookie: [[4, 4], [8, 3], [3, 8], [7, 9], [9, 10]],
+    watermelon: [[5, 6], [4, 8], [7, 5], [6, 9]],
+    moon: [[4, 4], [5, 4], [4, 5], [8, 8], [9, 8], [6, 10]],
+    modern: [[4, 3], [5, 3], [3, 4], [4, 4]],
+};
+
+// Colour of one pixel of a Pac-Man skin. Rings and spots are read from the distance to the centre.
+export function pacmanPixelColor(skinKey, x, y, theme) {
+    const center = (SPRITE - 1) / 2;
+    const radius = Math.hypot(x - center, y - center);
+    const isSpot = (SPOTS[skinKey] ?? []).some(([spotX, spotY]) => spotX === x && spotY === y);
+
+    switch (skinKey) {
+        case 'cheese':
+            return isSpot ? '#d99a00' : '#ffd23f';
+        case 'cookie':
+            return isSpot ? '#5b3a1e' : radius > 5.8 ? '#b07a3c' : '#d9a066';
+        case 'watermelon':
+            return isSpot ? '#111111' : radius > 5.6 ? '#2e9e4f' : radius > 4.6 ? '#e8f5c8' : '#ff4d6d';
+        case 'moon':
+            return isSpot ? '#b0b0cc' : '#e8e8f2';
+        case 'modern':
+            return isSpot ? '#fffbe0' : radius > 5.6 ? '#d9a300' : '#ffe14d';
+        default:
+            return theme.pacman;
+    }
+}
+
+// Ghost skins: a boxy head and extra pixels on top of the body. 'body' means "the ghost's own colour".
+const GHOST_PIXEL_SKINS = {
+    classic: {},
+    cat: {
+        extras: [[3, 0, 'body'], [4, 0, 'body'], [2, 1, 'body'], [9, 0, 'body'], [10, 0, 'body'], [11, 1, 'body'], [6, 8, '#ff9ec0'], [7, 8, '#ff9ec0']],
+    },
+    bubble: {
+        extras: [[3, 3, '#ffffff'], [4, 2, '#ffffff'], [3, 4, '#ffffff']],
+    },
+    robot: {
+        square: true,
+        extras: [[6, 0, '#cfd3e8'], [7, 0, '#cfd3e8'], [6, 1, '#cfd3e8'], [7, 1, '#cfd3e8'], [1, 10, '#cfd3e8'], [12, 10, '#cfd3e8']],
+    },
+    pumpkin: {
+        extras: [
+            [6, 0, '#3a9b3a'], [7, 0, '#3a9b3a'], [6, 1, '#3a9b3a'],
+            ...[4, 5, 6, 7, 8, 9, 10].flatMap((y) => [[4, y, 'rgba(0, 0, 0, 0.22)'], [9, y, 'rgba(0, 0, 0, 0.22)']]),
+        ],
+    },
+};
+
+// Draws a ghost body of a skin (without eyes).
+export function paintGhostPixels(ctx, skinKey, bodyColor, cx, cy, pixelSize, feetFrame) {
+    const skin = GHOST_PIXEL_SKINS[skinKey] ?? GHOST_PIXEL_SKINS.classic;
+    paintPixels(ctx, ghostBodyPixels(feetFrame, skin.square === true), cx, cy, pixelSize, bodyColor);
+    for (const [x, y, color] of skin.extras ?? []) {
+        paintBlock(ctx, cx, cy, pixelSize, x, y, 1, 1, color === 'body' ? bodyColor : color);
     }
 }

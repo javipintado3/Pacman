@@ -291,9 +291,17 @@ body {
 }
 
 .picker__options {
-    display: flex;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 8px;
+}
+
+.skin:disabled {
+    cursor: not-allowed;
+}
+
+.skin:disabled:hover {
+    transform: none;
 }
 
 .skin {
@@ -848,8 +856,7 @@ body {
     background: #000;
 }
 
-/* Skins and the light/dark theme only exist in the soft HD style. */
-:root[data-style="bits"] #open-skins,
+/* The light/dark theme only exists in the soft HD style. */
 :root[data-style="bits"] #theme-row {
     display: none;
 }

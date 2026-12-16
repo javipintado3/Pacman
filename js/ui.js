@@ -3,9 +3,9 @@
 import { MODES, STYLES } from './config.js';
 import { applyTranslations, getLang, setLang, t } from './i18n.js';
 import { createMenuScene } from './menu-scene.js';
-import { GHOST_SKINS, PACMAN_SKINS, paintGhost, paintPacman, readTheme } from './render.js';
+import { GHOST_SKINS, PACMAN_SKINS, paintGhostSkin, paintPacmanSkin, readTheme } from './render.js';
 import { getBest, getLastRun } from './records.js';
-import { isUnlocked } from './unlocks.js';
+import { isUnlocked, ruleOf } from './unlocks.js';
 
 const SKINS_KEY = 'pacman-skins';
 const THEME_KEY = 'pacman-theme';
@@ -35,8 +35,8 @@ function loadSkins() {
     try {
         const saved = JSON.parse(localStorage.getItem(SKINS_KEY));
         return {
-            pacman: saved?.pacman in PACMAN_SKINS ? saved.pacman : 'classic',
-            ghost: saved?.ghost in GHOST_SKINS ? saved.ghost : 'classic',
+            pacman: saved?.pacman in PACMAN_SKINS && isUnlocked('pacman', saved.pacman) ? saved.pacman : 'classic',
+            ghost: saved?.ghost in GHOST_SKINS && isUnlocked('ghost', saved.ghost) ? saved.ghost : 'classic',
         };
     } catch {
         return { pacman: 'classic', ghost: 'classic' };
@@ -212,6 +212,7 @@ function renderScreen(name) {
             onPick: () => actions.start({ style: pendingStyle, mode: item.id }),
         }));
     } else if (name === 'skins') {
+        buildSkinPicker();
         renderPreviews();
     } else if (name === 'options') {
         syncOptions();
@@ -228,12 +229,12 @@ function renderChoices(containerId, items, kind, describe) {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'choice';
-        const isLocked = !isUnlocked(item);
+        const isLocked = kind === 'style' && !isUnlocked('style', item.id);
         card.disabled = !item.available || isLocked;
         card.innerHTML = `
             <span class="choice__name">${t(`${kind}.${item.id}.name`)}</span>
             <span class="choice__desc">${t(`${kind}.${item.id}.desc`)}</span>
-            <span class="choice__meta">${isLocked ? t('locked', { n: item.unlockLevel }) : item.available ? meta : t('soon')}</span>`;
+            <span class="choice__meta">${isLocked ? t('locked', { n: ruleOf('style', item.id).level }) : item.available ? meta : t('soon')}</span>`;
         card.addEventListener('click', onPick);
         container.appendChild(card);
     });
@@ -373,14 +374,18 @@ function fillPicker(containerId, kind, skins) {
     container.innerHTML = '';
 
     Object.keys(skins).forEach((key, index) => {
+        const isLocked = !isUnlocked(kind, key);
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'skin';
         button.dataset.kind = kind;
         button.dataset.skin = key;
         button.dataset.index = index;
-        button.setAttribute('aria-pressed', String(ui.skins[kind] === key));
-        button.innerHTML = `<canvas width="${PREVIEW_SIZE}" height="${PREVIEW_SIZE}"></canvas><span>${t(`skin.${kind}.${key}`)}</span>`;
+        button.dataset.locked = String(isLocked);
+        button.disabled = isLocked;
+        button.setAttribute('aria-pressed', String(!isLocked && ui.skins[kind] === key));
+        const label = isLocked ? t('lock.level', { n: ruleOf(kind, key).level }) : t(`skin.${kind}.${key}`);
+        button.innerHTML = `<canvas width="${PREVIEW_SIZE}" height="${PREVIEW_SIZE}"></canvas><span>${label}</span>`;
 
         button.addEventListener('click', () => {
             ui.skins[kind] = key;
@@ -393,6 +398,20 @@ function fillPicker(containerId, kind, skins) {
     });
 }
 
+// A small padlock drawn over the preview of a skin that is still locked.
+function paintPadlock(ctx, color) {
+    const center = PREVIEW_SIZE / 2;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(center, center - 6, 11, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillRect(center - 16, center - 6, 32, 24);
+    ctx.restore();
+}
+
 function renderPreviews() {
     const theme = readTheme();
     document.querySelectorAll('.skin').forEach((button) => {
@@ -401,11 +420,17 @@ function renderPreviews() {
         ctx.clearRect(0, 0, PREVIEW_SIZE, PREVIEW_SIZE);
 
         const center = PREVIEW_SIZE / 2;
+        const isLocked = button.dataset.locked === 'true';
+        ctx.globalAlpha = isLocked ? 0.25 : 1;
         if (button.dataset.kind === 'pacman') {
-            paintPacman(ctx, theme, button.dataset.skin, center, center, 34, 0, 0.2);
+            paintPacmanSkin(ctx, theme, button.dataset.skin, center, center, 34, 0, 0.2);
         } else {
             const ghostId = PREVIEW_GHOST_IDS[Number(button.dataset.index) % PREVIEW_GHOST_IDS.length];
-            paintGhost(ctx, theme, button.dataset.skin, ghostId, center, center + 4, 32, { dx: 1, dy: 0 }, 0);
+            paintGhostSkin(ctx, theme, button.dataset.skin, ghostId, center, center + 4, 32, { dx: 1, dy: 0 }, 0);
+        }
+        ctx.globalAlpha = 1;
+        if (isLocked) {
+            paintPadlock(ctx, theme.text);
         }
     });
 }

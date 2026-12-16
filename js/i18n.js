@@ -26,6 +26,10 @@ const TEXTS = {
         'soon': 'Próximamente',
         'locked': 'Bloqueado · Nivel {n}',
         'unlocked.style': '¡Desbloqueado el estilo {name}!',
+        'unlocked.skin': '¡Nueva skin: {name}!',
+        'lock.level': 'Nivel {n}',
+        'skins.modernHint': 'El Moderno pide nivel 12 en Clásico y tener todas las demás skins.',
+        'skin.pacman.modern': 'Moderno',
         'record': 'Récord {n}',
 
         'play.styleTitle': 'Elige un estilo',
@@ -110,6 +114,10 @@ const TEXTS = {
         'soon': 'Coming soon',
         'locked': 'Locked · Level {n}',
         'unlocked.style': 'Unlocked the {name} style!',
+        'unlocked.skin': 'New skin: {name}!',
+        'lock.level': 'Level {n}',
+        'skins.modernHint': 'Modern needs level 12 in Classic and every other skin unlocked.',
+        'skin.pacman.modern': 'Modern',
         'record': 'Best {n}',
 
         'play.styleTitle': 'Choose a style',

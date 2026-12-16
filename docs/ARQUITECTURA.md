@@ -63,8 +63,12 @@ La página entera toma el aspecto del estilo elegido con `document.documentEleme
 
 - **Bits** (por defecto): paleta arcade en variables CSS (`:root[data-style="bits"]`), fuente Press Start 2P, esquinas cuadradas. En `render.js`, `setRenderStyle("bits")` dibuja el laberinto hueco, puntos cuadrados y sprites de píxeles (`pixel-sprites.js`).
 - **HD:** el aspecto pastel con tema claro/oscuro y skins. Está **bloqueado** hasta llegar al nivel 3 (`unlockLevel` en `STYLES`, `config.js`). `game.startLevel` llama a `recordLevel(nivel)` y, si algo se desbloquea, `ui.toast(...)` lo avisa.
-- Skins y tema claro/oscuro solo existen en HD (en Bits sus controles se ocultan).
+- Las **skins existen en los dos estilos**: `paintPacmanSkin` y `paintGhostSkin` (`render.js`) dibujan la skin en el estilo activo, en la partida y en las vistas previas. En HD son formas vectoriales (`PACMAN_SKINS`, `GHOST_SKINS`); en Bits son píxeles (`pixel-sprites.js`). El tema claro/oscuro solo existe en HD.
 - El menú principal es **siempre** arcade, sea cual sea el estilo elegido.
+
+## Desbloqueos
+
+`unlocks.js` guarda el nivel más alto alcanzado (en total y por modo) y decide qué está abierto. Las reglas están en `config.js`: `unlockLevel` en cada estilo y `SKIN_UNLOCKS` para las skins (`level`, `mode` opcional y `needsAll`). `recordLevel(nivel, modo)` devuelve lo que se acaba de desbloquear para avisar con `ui.toast`. Los modos con `countsForUnlocks: false` (Relajado) no desbloquean nada.
 
 ## Modos y fantasmas
 
