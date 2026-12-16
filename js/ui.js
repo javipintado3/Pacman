@@ -77,6 +77,18 @@ export const ui = {
         element('level').textContent = value;
     },
 
+    // Time-attack only: shows the clock as m:ss; null hides it.
+    setTime(milliseconds) {
+        const isShown = milliseconds !== null;
+        element('time-stat').hidden = !isShown;
+        element('stats').classList.toggle('stats--timed', isShown);
+        if (isShown) {
+            const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
+            element('time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+            element('time').classList.toggle('stat__value--low', seconds <= 10);
+        }
+    },
+
     setLives(count) {
         element('lives').innerHTML = '<span class="life"></span>'.repeat(Math.max(count, 0));
     },

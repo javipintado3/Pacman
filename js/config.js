@@ -64,11 +64,20 @@ export const STYLES = {
     hd: { id: 'hd', available: true, unlockLevel: 3 },
 };
 
+// Rules that change with the mode. `timer` (seconds) is only used by the time-attack mode;
+// `countsForUnlocks: false` means the levels reached there do not unlock anything.
 export const MODES = {
-    classic: { id: 'classic', available: true, lives: 3 },
-    timed: { id: 'timed', available: false, lives: 3 },
-    single: { id: 'single', available: false, lives: 1 },
-    relaxed: { id: 'relaxed', available: false, lives: 5 },
+    classic: { id: 'classic', available: true, lives: 3, ghostSpeedScale: 1, scoreScale: 1 },
+    timed: {
+        id: 'timed',
+        available: true,
+        lives: 3,
+        ghostSpeedScale: 1,
+        scoreScale: 1,
+        timer: { startSeconds: 90, perGhostSeconds: 4, perLevelSeconds: 20 },
+    },
+    single: { id: 'single', available: true, lives: 1, ghostSpeedScale: 1.1, scoreScale: 2 },
+    relaxed: { id: 'relaxed', available: true, lives: 5, ghostSpeedScale: 0.8, scoreScale: 1, countsForUnlocks: false },
 };
 
 export const DOT_POINTS = 10;
@@ -100,13 +109,50 @@ export const MODE_SCHEDULE = [
     { mode: 'chase', ms: Infinity },
 ];
 
-// Each ghost: where it waits, when it leaves the house and the corner it heads to when scattering.
-export const GHOST_SETUP = [
-    { id: 'chaser', start: { col: 10, row: 8 }, releaseMs: 0, corner: { col: 19, row: 1 } },
-    { id: 'ambusher', start: { col: 10, row: 10 }, releaseMs: 2500, corner: { col: 1, row: 1 } },
-    { id: 'flanker', start: { col: 8, row: 10 }, releaseMs: 6000, corner: { col: 19, row: 22 } },
-    { id: 'wanderer', start: { col: 12, row: 10 }, releaseMs: 10000, corner: { col: 1, row: 22 } },
+const CORNERS = {
+    topRight: { col: 19, row: 1 },
+    topLeft: { col: 1, row: 1 },
+    bottomRight: { col: 19, row: 22 },
+    bottomLeft: { col: 1, row: 22 },
+};
+
+// The ghost types, in the order they join the game. A level has every ghost whose `fromLevel` it has reached,
+// so the first levels are gentle and later ones get crowded and nastier.
+//   rager: speeds up as the dots run out and never stops chasing
+//   mirror: aims at the tile opposite to Pac-Man, so it comes from the other side
+//   immune: power pellets do not scare it
+export const GHOST_TYPES = [
+    { id: 'chaser', fromLevel: 1, corner: CORNERS.topRight },
+    { id: 'ambusher', fromLevel: 1, corner: CORNERS.topLeft },
+    { id: 'flanker', fromLevel: 3, corner: CORNERS.bottomRight },
+    { id: 'wanderer', fromLevel: 4, corner: CORNERS.bottomLeft },
+    { id: 'rager', fromLevel: 6, corner: CORNERS.topRight },
+    { id: 'mirror', fromLevel: 8, corner: CORNERS.bottomLeft },
+    { id: 'immune', fromLevel: 10, corner: CORNERS.bottomRight },
 ];
+
+// Where each ghost waits (the first one starts outside the house) and when it leaves, in order.
+const GHOST_STARTS = [
+    { col: 10, row: 8 },
+    { col: 10, row: 10 },
+    { col: 8, row: 10 },
+    { col: 12, row: 10 },
+    { col: 9, row: 10 },
+    { col: 11, row: 10 },
+    { col: 10, row: 10 },
+];
+const GHOST_RELEASE_MS = [0, 2500, 6000, 10000, 13000, 16000, 19000];
+
+// The ghosts of a level, each with its start, release time (shorter on later levels) and corner.
+export function ghostSetup(level) {
+    const releaseScale = Math.max(0.35, 1 - 0.08 * (level - 1));
+    return GHOST_TYPES.filter((type) => type.fromLevel <= level).map((type, index) => ({
+        id: type.id,
+        start: GHOST_STARTS[index],
+        releaseMs: Math.round(GHOST_RELEASE_MS[index] * releaseScale),
+        corner: type.corner,
+    }));
+}
 
 export function levelSettings(level) {
     const step = level - 1;
