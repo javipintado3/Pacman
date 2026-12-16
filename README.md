@@ -13,10 +13,13 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/menu.png" alt="Main menu in the old arcade style" width="32%" />
-  <img src="docs/screenshots/game-bits.png" alt="Game in the Bits style" width="32%" />
-  <img src="docs/screenshots/game-hd.png" alt="Game in the HD style" width="32%" />
+  <img src="docs/screenshots/menu.png" alt="Main menu in the Bits style" width="24%" />
+  <img src="docs/screenshots/game-bits.png" alt="Game in the Bits style" width="24%" />
+  <img src="docs/screenshots/menu-hd.png" alt="Main menu in the HD neon style" width="24%" />
+  <img src="docs/screenshots/game-hd.png" alt="Game in the HD neon style" width="24%" />
 </p>
+
+<p align="center"><sub>Bits (the old arcade look) on the left, HD (the modern neon look) on the right.</sub></p>
 
 ## Features
 
