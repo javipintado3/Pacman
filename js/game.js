@@ -588,6 +588,7 @@ class Game {
 
     eatGhost(ghost) {
         const points = GHOST_POINTS[Math.min(this.ghostChain, GHOST_POINTS.length - 1)];
+        ui.vibrate(40);
         this.ghostChain += 1;
         if (this.ghostChain >= CHALLENGES.combo.ghostsAtOnce) {
             this.completeChallenge('combo');
@@ -667,6 +668,7 @@ class Game {
         this.diedThisLevel = true;
         ui.setLives(this.lives);
         play('death');
+        ui.vibrate([120, 60, 200]);
     }
 
     afterDeath() {

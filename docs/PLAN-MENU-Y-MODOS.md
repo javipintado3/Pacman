@@ -253,6 +253,8 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Tarjetas de skin animadas:** con la pantalla de skins abierta, Pac-Man mastica y los fantasmas se balancean. |
 | 2026-12-16 | **Mapa arcade:** se queda en 29×30 (el motor usa mapas simétricos con columna central, así que no es 28×31); laberinto propio inspirado en el arcade, validado. |
 | 2026-12-16 | **Pruebas completas en Chrome:** 8 combos de estilo y modo, paso de niveles con cambio de mapa y móvil, sin errores. Falta que Javier pruebe a mano el móvil real, el sonido y el equilibrio. |
+| 2026-12-16 | **Opciones extra (C1):** flechas táctiles sí/no, sensibilidad al deslizar (baja, media, alta), vibración (solo si el dispositivo puede) y Borrar progreso con dos pulsaciones (borra récords, desbloqueos y skins; conserva las opciones). |
+| 2026-12-16 | **Pruebas a mano:** lista en `docs/PRUEBAS-A-MANO.md`, con lo ya comprobado en Chrome y lo que falta en móvil real. |
 
 ### Pendiente de decidir
 

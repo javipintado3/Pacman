@@ -10,7 +10,9 @@ import { isUnlocked, ruleOf } from './unlocks.js';
 const SKINS_KEY = 'pacman-skins';
 const THEME_KEY = 'pacman-theme';
 const OPTIONS_KEY = 'pacman-options';
-const SWIPE_MIN_DISTANCE = 30;
+const SWIPE_MIN_DISTANCE = { low: 50, normal: 30, high: 16 };
+const RESET_KEYS = ['pacman-best-scores', 'pacman-best-score', 'pacman-last-run', 'pacman-unlocks', 'pacman-skins'];
+const RESET_CONFIRM_MS = 4000;
 const TOAST_MS = 4000;
 const DEFAULT_STYLE = 'bits';
 const PREVIEW_SIZE = 96;
@@ -44,13 +46,16 @@ function loadSkins() {
 }
 
 function loadOptions() {
-    const defaults = { volume: 0.8, muted: false, effects: 'full' };
+    const defaults = { volume: 0.8, muted: false, effects: 'full', arrows: 'on', swipe: 'normal', vibration: 'on' };
     try {
         const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY));
         return {
             volume: typeof saved?.volume === 'number' ? Math.min(Math.max(saved.volume, 0), 1) : defaults.volume,
             muted: saved?.muted === true,
             effects: saved?.effects === 'reduced' ? 'reduced' : defaults.effects,
+            arrows: saved?.arrows === 'off' ? 'off' : defaults.arrows,
+            swipe: saved?.swipe in SWIPE_MIN_DISTANCE ? saved.swipe : defaults.swipe,
+            vibration: saved?.vibration === 'off' ? 'off' : defaults.vibration,
         };
     } catch {
         return defaults;
@@ -113,10 +118,17 @@ export const ui = {
             const dy = event.clientY - swipeStart.y;
             swipeStart = null;
 
-            if (Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_MIN_DISTANCE) {
+            if (Math.max(Math.abs(dx), Math.abs(dy)) >= SWIPE_MIN_DISTANCE[ui.options.swipe]) {
                 callback(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up');
             }
         });
+    },
+
+    // A short buzz on phones (when the option is on and the device can vibrate).
+    vibrate(milliseconds) {
+        if (ui.options.vibration === 'on' && navigator.vibrate) {
+            navigator.vibrate(milliseconds);
+        }
     },
 
     // The whole page takes the look of the chosen style: 'bits' (old arcade) or 'hd' (soft pastel).
@@ -355,6 +367,37 @@ function bindOptions() {
         ui.options.effects = value;
         saveOptions();
     });
+    bindSegmented('arrows', (value) => {
+        ui.options.arrows = value;
+        saveOptions();
+        document.documentElement.dataset.arrows = value;
+    });
+    bindSegmented('swipe', (value) => {
+        ui.options.swipe = value;
+        saveOptions();
+    });
+    bindSegmented('vibration', (value) => {
+        ui.options.vibration = value;
+        saveOptions();
+    });
+    element('vibration-row').hidden = !navigator.vibrate;
+    document.documentElement.dataset.arrows = ui.options.arrows;
+
+    // Erasing is two presses: the first asks, the second erases records, unlocks and skins.
+    const reset = element('reset-progress');
+    let resetTimer = null;
+    reset.addEventListener('click', () => {
+        if (resetTimer === null) {
+            reset.textContent = t('reset.confirm');
+            resetTimer = setTimeout(() => {
+                resetTimer = null;
+                reset.textContent = t('reset.button');
+            }, RESET_CONFIRM_MS);
+            return;
+        }
+        RESET_KEYS.forEach((key) => localStorage.removeItem(key));
+        location.reload();
+    });
 
     const fullscreenRow = element('fullscreen-row');
     fullscreenRow.hidden = !document.fullscreenEnabled;
@@ -379,6 +422,10 @@ function syncOptions() {
     markSelected('lang', getLang());
     markSelected('theme', savedTheme());
     markSelected('effects', ui.options.effects);
+    markSelected('arrows', ui.options.arrows);
+    markSelected('swipe', ui.options.swipe);
+    markSelected('vibration', ui.options.vibration);
+    element('reset-progress').textContent = t('reset.button');
     element('fullscreen').textContent = t(document.fullscreenElement ? 'fullscreen.exit' : 'fullscreen.enter');
 }
 
