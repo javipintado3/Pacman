@@ -249,12 +249,13 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Nueva petición:** mapa propio para HD y más mapas según el modo (issue #13). Requiere refactorizar el laberinto, hoy fijo; es la entrega 4 junto con el mapa 28×31 de Bits (#6). |
 | 2026-12-16 | **Varios mapas:** el laberinto ya no es fijo. Cada mapa se dibuja en `js/mazes.js` (mitad izquierda) y el resto (salida, fruta, túneles, esquinas) se calcula solo. Hay dos: `classic` (21×24) y `arcade` (29×30, grande). Bits usa el arcade en Clásico y alterna en Contrarreloj y Un solo punto; HD usa el clásico y el arcade en Un solo punto. Cambia cada dos niveles. |
 | 2026-12-16 | **Desafíos para skins** (petición de Javier): 5 skins nuevas que se ganan jugando. Pac-Man: Pizza (4 fantasmas con una bolita), Galaxia (5000 puntos en una partida), Oro (pasar un nivel 3 o más sin perder vida). Fantasmas: Calavera (3 frutas en una partida), Llama (nivel 4 en Una vida). Relajado no cuenta. |
+| 2026-12-16 | **Mapa propio de HD:** `garden` (21×24), dibujado para el estilo suave y validado. HD lo usa siempre primero y alterna con el clásico (Clásico) o el arcade (Contrarreloj y Una vida); Relajado solo usa garden. |
 
 ### Pendiente de decidir
 
 - La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.
 - Los umbrales de nivel de las skins son una primera suposición.
-- Falta un mapa realmente propio de HD (hoy comparte los dos) y más mapas; añadir uno es dibujarlo en `mazes.js` y validarlo.
+- Más mapas: añadir uno es dibujarlo en `mazes.js`, validarlo y apuntarlo en `MAP_PLAN`.
 - La escena del menú podría usar las skins elegidas (ahora usa las clásicas).
 - El nivel 3 para desbloquear HD es una primera suposición.
 - **Equilibrio** (solo se juzga jugando): velocidades de los modos, el +40 % del Rabioso y los niveles en los que entra cada fantasma. Todo está en `js/config.js` (`MODES`, `GHOST_TYPES`, `GHOST_RELEASE_MS`).

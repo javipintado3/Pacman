@@ -31,7 +31,7 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 - Score, one best score per style and mode (saved in the browser), lives and pause (`P`).
 - Responsive: keyboard (arrows or WASD), swipes and on-screen arrows on touch devices.
 
-More is planned (animated skin cards, a map for each style and mode): see [the plan](docs/PLAN-MENU-Y-MODOS.md) and the open issues.
+More is planned (animated skin cards, more maps): see [the plan](docs/PLAN-MENU-Y-MODOS.md) and the open issues.
 
 ## Play
 
