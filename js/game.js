@@ -2,7 +2,6 @@
 
 import {
     CLEAR_MS,
-    COLS,
     DIRS,
     DIR_LIST,
     DOOR_CHAR,
@@ -10,21 +9,15 @@ import {
     DYING_MS,
     FRUIT_AFTER_SHARE,
     FRUIT_MS,
-    FRUIT_SPOT,
     GHOST_POINTS,
-    HOUSE_CENTER,
-    HOUSE_EXIT,
-    MAZE,
     MODES,
     MODE_SCHEDULE,
     PELLET_POINTS,
-    PLAYER_START,
     READY_MS,
-    ROWS,
     TILE,
-    TUNNEL_ROW,
     ghostSetup,
     levelSettings,
+    mazeFor,
 } from './config.js';
 import { t } from './i18n.js';
 import { recordLevel } from './unlocks.js';
@@ -49,12 +42,12 @@ const isOpposite = (a, b) => a.dx === -b.dx && a.dy === -b.dy;
 const opposite = (dir) => ({ dx: -dir.dx, dy: -dir.dy });
 const distanceSquared = (a, b) => (a.col - b.col) ** 2 + (a.row - b.row) ** 2;
 
-// Beyond the left and right edge of the tunnel row there is one extra open tile.
-function tileAt(col, row) {
-    if (row === TUNNEL_ROW && (col === -1 || col === COLS)) {
+// Beyond the left and right edge of a tunnel row there is one extra open tile.
+function tileAt(maze, col, row) {
+    if (maze.tunnelRows.has(row) && (col === -1 || col === maze.cols)) {
         return ' ';
     }
-    return MAZE[row]?.[col] ?? '#';
+    return maze.rows[row]?.[col] ?? '#';
 }
 
 function createEntity(col, row, dir) {
@@ -63,7 +56,7 @@ function createEntity(col, row, dir) {
 
 // Moves an entity along the grid. It only chooses a direction when it is exactly on a tile,
 // so it can never clip a wall. `decide` returns the next direction (or null to stop).
-function moveEntity(entity, distance, decide, onArrive) {
+function moveEntity(entity, distance, cols, decide, onArrive) {
     entity.moving = false;
 
     for (let guard = 0; distance > 1e-6 && guard < 8; guard++) {
@@ -92,8 +85,8 @@ function moveEntity(entity, distance, decide, onArrive) {
             entity.y = entity.targetY;
             entity.atCenter = true;
             if (entity.dir.dx < 0 && entity.x <= -1) {
-                entity.x = COLS;
-            } else if (entity.dir.dx > 0 && entity.x >= COLS) {
+                entity.x = cols;
+            } else if (entity.dir.dx > 0 && entity.x >= cols) {
                 entity.x = -1;
             }
             onArrive(entity);
@@ -121,8 +114,6 @@ class Game {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        canvas.width = COLS * TILE;
-        canvas.height = ROWS * TILE;
 
         this.theme = view.readTheme();
         this.run = getLastRun() ?? DEFAULT_RUN;
@@ -152,9 +143,12 @@ class Game {
     }
 
     startLevel() {
+        this.maze = mazeFor(this.run.style, this.run.mode, this.level);
+        this.canvas.width = this.maze.cols * TILE;
+        this.canvas.height = this.maze.rowCount * TILE;
         this.settings = levelSettings(this.level);
         this.settings.ghostSpeed *= this.mode.ghostSpeedScale;
-        this.dots = MAZE.map((line) => line.split('').map((char) => (char === '.' || char === 'o' ? char : null)));
+        this.dots = this.maze.rows.map((line) => line.split('').map((char) => (char === '.' || char === 'o' ? char : null)));
         this.dotsLeft = this.dots.flat().filter(Boolean).length;
         this.totalDots = this.dotsLeft;
         this.fruitAtDots = FRUIT_AFTER_SHARE.map((share) => Math.round(this.dotsLeft * share));
@@ -175,13 +169,13 @@ class Game {
     // Used at the start of a level and after losing a life: the dots stay as they are.
     resetPositions() {
         this.pacman = {
-            ...createEntity(PLAYER_START.col, PLAYER_START.row, DIRS.left),
+            ...createEntity(this.maze.start.col, this.maze.start.row, DIRS.left),
             desired: null,
             desiredAt: 0,
             active: false,
         };
 
-        this.ghosts = ghostSetup(this.level).map((setup) => ({
+        this.ghosts = ghostSetup(this.level, this.maze).map((setup) => ({
             ...createEntity(setup.start.col, setup.start.row, DIRS.up),
             id: setup.id,
             corner: setup.corner,
@@ -388,6 +382,7 @@ class Game {
         moveEntity(
             pacman,
             this.settings.playerSpeed * seconds,
+            this.maze.cols,
             (entity) => this.choosePacmanDirection(entity),
             (entity) => this.onPacmanArrive(entity),
         );
@@ -456,6 +451,7 @@ class Game {
             moveEntity(
                 ghost,
                 this.ghostSpeed(ghost) * seconds,
+                this.maze.cols,
                 (entity) => this.chooseGhostDirection(entity),
                 (entity) => this.onGhostArrive(entity),
             );
@@ -473,7 +469,7 @@ class Game {
     }
 
     canWalk(col, row, isGhostAllowedThroughDoor) {
-        const tile = tileAt(col, row);
+        const tile = tileAt(this.maze, col, row);
         if (tile === '#') {
             return false;
         }
@@ -516,10 +512,10 @@ class Game {
     // Each ghost has its own personality when chasing.
     ghostTarget(ghost) {
         if (ghost.mode === 'eaten') {
-            return HOUSE_CENTER;
+            return this.maze.center;
         }
         if (ghost.mode === 'leaving') {
-            return HOUSE_EXIT;
+            return this.maze.exit;
         }
         if (this.globalMode === 'scatter' && ghost.id !== 'rager') {
             return ghost.corner;
@@ -533,7 +529,7 @@ class Game {
             return ahead(4);
         }
         if (ghost.id === 'mirror') {
-            return { col: COLS - 1 - pacTile.col, row: ROWS - 1 - pacTile.row };
+            return { col: this.maze.cols - 1 - pacTile.col, row: this.maze.rowCount - 1 - pacTile.row };
         }
         if (ghost.id === 'immune') {
             return ahead(2);
@@ -551,9 +547,9 @@ class Game {
     }
 
     onGhostArrive(ghost) {
-        if (ghost.mode === 'eaten' && ghost.x === HOUSE_CENTER.col && ghost.y === HOUSE_CENTER.row) {
+        if (ghost.mode === 'eaten' && ghost.x === this.maze.center.col && ghost.y === this.maze.center.row) {
             ghost.mode = 'leaving';
-        } else if (ghost.mode === 'leaving' && ghost.x === HOUSE_EXIT.col && ghost.y === HOUSE_EXIT.row) {
+        } else if (ghost.mode === 'leaving' && ghost.x === this.maze.exit.col && ghost.y === this.maze.exit.row) {
             ghost.mode = 'normal';
         }
     }
@@ -618,11 +614,11 @@ class Game {
             return;
         }
         this.fruit.leftMs -= ms;
-        const distance = Math.hypot(this.pacman.x - FRUIT_SPOT.col, this.pacman.y - FRUIT_SPOT.row);
+        const distance = Math.hypot(this.pacman.x - this.maze.fruitSpot.col, this.pacman.y - this.maze.fruitSpot.row);
         if (distance < 0.6) {
             this.addScore(this.fruit.points);
-            this.burst(FRUIT_SPOT.col, FRUIT_SPOT.row, this.theme.pellet);
-            this.floatText(FRUIT_SPOT.col, FRUIT_SPOT.row, this.fruit.points);
+            this.burst(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.theme.pellet);
+            this.floatText(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.fruit.points);
             play('chomp');
             this.fruit = null;
         } else if (this.fruit.leftMs <= 0) {
@@ -705,12 +701,12 @@ class Game {
         const isDying = this.status === 'dying';
         const dyingProgress = isDying ? Math.min(Math.max((1 - this.statusTimer / DYING_MS - 0.12) / 0.88, 0), 1) : null;
 
-        view.drawBoardBackground(ctx, theme);
-        view.drawMaze(ctx, theme, isClearing && Math.floor(this.time * 5) % 2 === 0);
+        view.drawBoardBackground(ctx, this.maze, theme);
+        view.drawMaze(ctx, this.maze, theme, isClearing && Math.floor(this.time * 5) % 2 === 0);
         view.drawDots(ctx, theme, this.dots, this.time);
 
         if (this.fruit) {
-            view.drawFruit(ctx, this.fruit.name);
+            view.drawFruit(ctx, this.maze, this.fruit.name);
         }
         if (!isClearing && !(isDying && dyingProgress > 0)) {
             for (const ghost of this.ghosts) {
@@ -723,9 +719,9 @@ class Game {
         view.drawFloatingTexts(ctx, theme, this.floatingTexts);
 
         if (this.status === 'ready') {
-            view.drawBanner(ctx, theme, t('banner.ready'));
+            view.drawBanner(ctx, this.maze, theme, t('banner.ready'));
         } else if (isClearing) {
-            view.drawBanner(ctx, theme, t('banner.level', { n: this.level + 1 }));
+            view.drawBanner(ctx, this.maze, theme, t('banner.level', { n: this.level + 1 }));
         }
     }
 }

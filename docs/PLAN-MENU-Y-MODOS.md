@@ -247,11 +247,13 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Skins en los dos estilos** (decisión de Javier): cada skin tiene versión vectorial para HD y de píxeles para Bits, y se ve la misma en la partida y en las vistas previas. |
 | 2026-12-16 | **Candados de skins** por nivel más alto alcanzado: Pac-Man Clásico y Queso abiertas, Galleta 3, Sandía 5, Luna 8, **Moderno** nivel 12 en Clásico con todas las demás; fantasmas Clásico y Gatito abiertos, Burbuja 3, Robot 6, Calabaza 9. Aviso al desbloquear. El modo Relajado no desbloquea. |
 | 2026-12-16 | **Nueva petición:** mapa propio para HD y más mapas según el modo (issue #13). Requiere refactorizar el laberinto, hoy fijo; es la entrega 4 junto con el mapa 28×31 de Bits (#6). |
+| 2026-12-16 | **Varios mapas:** el laberinto ya no es fijo. Cada mapa se dibuja en `js/mazes.js` (mitad izquierda) y el resto (salida, fruta, túneles, esquinas) se calcula solo. Hay dos: `classic` (21×24) y `arcade` (29×30, grande). Bits usa el arcade en Clásico y alterna en Contrarreloj y Un solo punto; HD usa el clásico y el arcade en Un solo punto. Cambia cada dos niveles. |
 
 ### Pendiente de decidir
 
 - La escena del menú usa los colores y sprites clásicos y no respeta las skins elegidas.
 - Los umbrales de nivel de las skins son una primera suposición.
+- Falta un mapa realmente propio de HD (hoy comparte los dos) y más mapas; añadir uno es dibujarlo en `mazes.js` y validarlo.
 - La escena del menú podría usar las skins elegidas (ahora usa las clásicas).
 - El nivel 3 para desbloquear HD es una primera suposición.
 - **Equilibrio** (solo se juzga jugando): velocidades de los modos, el +40 % del Rabioso y los niveles en los que entra cada fantasma. Todo está en `js/config.js` (`MODES`, `GHOST_TYPES`, `GHOST_RELEASE_MS`).
