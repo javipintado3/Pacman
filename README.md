@@ -20,10 +20,10 @@ It started as a project for my vocational degree (HLC) when I was taking my firs
 
 ## Features
 
-- **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a soft pastel look with rounded shapes, skins and a light/dark theme. HD is locked at first and unlocks when you reach **level 3**.
+- **Two styles.** **Bits** is the old arcade look: black, hollow blue walls, square dots and pixel sprites. **HD** is a modern neon look, inspired by the newest Pac-Man games: glowing blue maze lights on dark, glossy shiny sprites and glowing dots. HD is locked at first and unlocks when you reach **level 3**.
 - **Animated main menu** in pixels: Pac-Man crosses the screen eating dots with four ghosts behind him, grabs a power pellet and chases them away.
 - **Switch style any time** with the Bits / HD buttons in the top bar (HD shows a padlock until it is unlocked). In the menus it only changes the look, and the main menu itself changes with the style. During a game it asks first, because it starts a new game.
-- **Options:** volume and mute, language (Spanish or English), theme, reduced effects, on-screen arrows, swipe sensitivity, vibration, fullscreen and a two-step **erase progress**.
+- **Options:** volume and mute, language (Spanish or English), reduced effects, on-screen arrows, swipe sensitivity, vibration, fullscreen and a two-step **erase progress**.
 - **Four modes:** Classic, **Time attack** (90 seconds, more time for every ghost you eat and every level), **One life** (faster ghosts and double points) and **Relaxed** (5 lives and slower ghosts).
 - **Chasing ghosts** with their own personalities (chase, ambush, flank, wander). You start with two and more join as you level up, including three nastier ones: a **rager** that speeds up as the dots run out, a **mirror** that comes at you from the opposite side, and an **immune** one that power pellets do not scare.
 - **Power pellets**: eat one and the ghosts get scared, so you can eat them for more points.

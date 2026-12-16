@@ -6,7 +6,7 @@ import { SPRITE, pacmanPixelColor, pacmanPixels, paintGhostFace, paintGhostPixel
 const FULL_CIRCLE = Math.PI * 2;
 const mazeLayers = new Map();
 
-// 'hd' is the soft pastel look; 'bits' is the old arcade look (hollow walls, square dots, pixel sprites).
+// 'hd' is the modern neon look (glowing lights on dark, glossy sprites); 'bits' is the old arcade look (hollow walls, square dots, pixel sprites).
 let renderStyle = 'hd';
 const PIXEL_FONT = '"Press Start 2P", "Courier New", monospace';
 const isBits = () => renderStyle === 'bits';
@@ -100,11 +100,22 @@ function buildMazeLayer(maze, theme, outline) {
     layer.height = maze.rowCount * TILE;
     const ctx = layer.getContext('2d');
 
-    strokeWalls(ctx, maze, outline, TILE * 0.62);
+    // In HD the outline glows like a neon tube; in Bits it stays a flat line.
+    if (!isBits()) {
+        ctx.shadowColor = outline;
+        ctx.shadowBlur = 22;
+        strokeWalls(ctx, maze, outline, TILE * 0.62);
+        strokeWalls(ctx, maze, outline, TILE * 0.62);
+        ctx.shadowBlur = 0;
+    } else {
+        strokeWalls(ctx, maze, outline, TILE * 0.62);
+    }
     strokeWalls(ctx, maze, theme.mazeFill, TILE * 0.62 - 8);
 
-    // The ghost-house door is a soft pill.
+    // The ghost-house door is a glowing bar.
     ctx.fillStyle = theme.door;
+    ctx.shadowColor = theme.door;
+    ctx.shadowBlur = isBits() ? 0 : 14;
     for (let row = 0; row < maze.rowCount; row++) {
         for (let col = 0; col < maze.cols; col++) {
             if (maze.rows[row][col] === DOOR_CHAR) {
@@ -113,6 +124,7 @@ function buildMazeLayer(maze, theme, outline) {
             }
         }
     }
+    ctx.shadowBlur = 0;
     return layer;
 }
 
@@ -126,8 +138,31 @@ export function drawMaze(ctx, maze, theme, flashing) {
 }
 
 export function drawBoardBackground(ctx, maze, theme) {
+    const width = maze.cols * TILE;
+    const height = maze.rowCount * TILE;
     ctx.fillStyle = theme.board;
-    ctx.fillRect(0, 0, maze.cols * TILE, maze.rowCount * TILE);
+    ctx.fillRect(0, 0, width, height);
+    if (isBits()) {
+        return;
+    }
+    // A soft glow in the middle and a faint grid, like a sci-fi screen.
+    const glow = ctx.createRadialGradient(width / 2, height / 2, TILE, width / 2, height / 2, Math.max(width, height) * 0.7);
+    glow.addColorStop(0, 'rgba(46, 90, 255, 0.16)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+    ctx.strokeStyle = 'rgba(120, 160, 255, 0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += TILE) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+    }
+    for (let y = 0; y <= height; y += TILE) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+    }
+    ctx.stroke();
 }
 
 export function drawDots(ctx, theme, dots, time) {
@@ -158,19 +193,24 @@ export function drawDots(ctx, theme, dots, time) {
 
             ctx.beginPath();
             if (kind === 'o') {
-                const pulse = 0.25 + 0.04 * Math.sin(time * 6);
+                const pulse = 0.24 + 0.05 * Math.sin(time * 6);
+                ctx.shadowColor = theme.pellet;
+                ctx.shadowBlur = 26;
                 ctx.fillStyle = theme.pellet;
-                ctx.globalAlpha = 0.28;
-                ctx.arc(cx, cy, TILE * (pulse + 0.13), 0, FULL_CIRCLE);
-                ctx.fill();
-                ctx.globalAlpha = 1;
-                ctx.beginPath();
                 ctx.arc(cx, cy, TILE * pulse, 0, FULL_CIRCLE);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.beginPath();
+                ctx.arc(cx - TILE * 0.06, cy - TILE * 0.07, TILE * pulse * 0.35, 0, FULL_CIRCLE);
             } else {
+                ctx.shadowColor = theme.dot;
+                ctx.shadowBlur = 9;
                 ctx.fillStyle = theme.dot;
-                ctx.arc(cx, cy, TILE * 0.085, 0, FULL_CIRCLE);
+                ctx.arc(cx, cy, TILE * 0.075, 0, FULL_CIRCLE);
             }
             ctx.fill();
+            ctx.shadowBlur = 0;
         }
     }
 }
@@ -293,10 +333,22 @@ export function paintPacman(ctx, theme, skinKey, cx, cy, radius, facing, mouth) 
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, radius, facing + mouth * Math.PI, facing - mouth * Math.PI + FULL_CIRCLE);
     ctx.closePath();
-    ctx.fillStyle = skin.fill(theme);
+    const base = skin.fill(theme);
+    ctx.shadowColor = base;
+    ctx.shadowBlur = radius * 0.9;
+    ctx.fillStyle = base;
     ctx.fill();
+    ctx.shadowBlur = 0;
     ctx.clip();
     skin.decorate(ctx, cx, cy, radius);
+    // Gloss: a bright spot up left and a darker rim, so he looks like a shiny ball.
+    const shade = ctx.createRadialGradient(cx - radius * 0.35, cy - radius * 0.4, radius * 0.05, cx, cy, radius);
+    shade.addColorStop(0, 'rgba(255, 255, 255, 0.65)');
+    shade.addColorStop(0.35, 'rgba(255, 255, 255, 0)');
+    shade.addColorStop(0.75, 'rgba(0, 0, 0, 0)');
+    shade.addColorStop(1, 'rgba(0, 0, 0, 0.35)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
     ctx.restore();
 
     // A little eye keeps every skin recognisable as Pac-Man.
@@ -593,7 +645,15 @@ export function paintGhost(ctx, theme, skinKey, ghostId, cx, cy, radius, dir, ti
     if (state.mode !== 'eaten') {
         skin.behind?.(ctx, cx, cy, radius, color);
         ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = radius * 0.8;
         skin.body(ctx, cx, cy, radius, time);
+        ctx.shadowBlur = 0;
+        // A glossy highlight on the head.
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(cx - radius * 0.42, cy - radius * 0.62, radius * 0.3, radius * 0.14, -0.5, 0, FULL_CIRCLE);
+        ctx.fill();
     }
 
     if (state.mode === 'frightened') {
