@@ -1,0 +1,705 @@
+// The rules of the game: movement, ghosts, scoring, lives and levels.
+
+import {
+    CLEAR_MS,
+    COLS,
+    DIRS,
+    DIR_LIST,
+    DOOR_CHAR,
+    DOT_POINTS,
+    DYING_MS,
+    FRUIT_AFTER_SHARE,
+    FRUIT_MS,
+    FRUIT_SPOT,
+    GHOST_POINTS,
+    GHOST_SETUP,
+    HOUSE_CENTER,
+    HOUSE_EXIT,
+    MAZE,
+    MODE_SCHEDULE,
+    PELLET_POINTS,
+    PLAYER_START,
+    READY_MS,
+    ROWS,
+    START_LIVES,
+    TILE,
+    TUNNEL_ROW,
+    levelSettings,
+} from './config.js';
+import * as view from './render.js';
+import { ui } from './ui.js';
+
+const BEST_SCORE_KEY = 'pacman-best-score';
+const CATCH_DISTANCE = 0.55;
+const TURN_MEMORY_SECONDS = 0.7;
+const MAX_FRAME_SECONDS = 0.05;
+
+const SOUND_FILES = {
+    chomp: 'assets/pacmanchomp.wav',
+    death: 'assets/pacmandeath.wav',
+    victory: 'assets/pacmanvictory.wav',
+};
+
+// --- Small helpers -------------------------------------------------------------
+
+const isOpposite = (a, b) => a.dx === -b.dx && a.dy === -b.dy;
+const opposite = (dir) => ({ dx: -dir.dx, dy: -dir.dy });
+const distanceSquared = (a, b) => (a.col - b.col) ** 2 + (a.row - b.row) ** 2;
+
+// Beyond the left and right edge of the tunnel row there is one extra open tile.
+function tileAt(col, row) {
+    if (row === TUNNEL_ROW && (col === -1 || col === COLS)) {
+        return ' ';
+    }
+    return MAZE[row]?.[col] ?? '#';
+}
+
+function createEntity(col, row, dir) {
+    return { x: col, y: row, dir, fromX: col, fromY: row, targetX: col, targetY: row, atCenter: true, moving: false };
+}
+
+// Moves an entity along the grid. It only chooses a direction when it is exactly on a tile,
+// so it can never clip a wall. `decide` returns the next direction (or null to stop).
+function moveEntity(entity, distance, decide, onArrive) {
+    entity.moving = false;
+
+    for (let guard = 0; distance > 1e-6 && guard < 8; guard++) {
+        if (entity.atCenter) {
+            const dir = decide(entity);
+            if (!dir) {
+                return;
+            }
+            entity.dir = dir;
+            entity.fromX = entity.x;
+            entity.fromY = entity.y;
+            entity.targetX = entity.x + dir.dx;
+            entity.targetY = entity.y + dir.dy;
+            entity.atCenter = false;
+        }
+
+        const left = Math.abs(entity.targetX - entity.x) + Math.abs(entity.targetY - entity.y);
+        const step = Math.min(distance, left);
+        entity.x += entity.dir.dx * step;
+        entity.y += entity.dir.dy * step;
+        entity.moving = true;
+        distance -= step;
+
+        if (step >= left - 1e-9) {
+            entity.x = entity.targetX;
+            entity.y = entity.targetY;
+            entity.atCenter = true;
+            if (entity.dir.dx < 0 && entity.x <= -1) {
+                entity.x = COLS;
+            } else if (entity.dir.dx > 0 && entity.x >= COLS) {
+                entity.x = -1;
+            }
+            onArrive(entity);
+        }
+    }
+}
+
+// --- Sound ---------------------------------------------------------------------
+
+const sounds = Object.fromEntries(Object.entries(SOUND_FILES).map(([name, file]) => [name, new Audio(file)]));
+let muted = false;
+
+function play(name) {
+    if (muted) {
+        return;
+    }
+    const sound = sounds[name];
+    sound.currentTime = 0;
+    sound.play().catch(() => {});
+}
+
+// --- The game ------------------------------------------------------------------
+
+class Game {
+    constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        canvas.width = COLS * TILE;
+        canvas.height = ROWS * TILE;
+
+        this.theme = view.readTheme();
+        this.best = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
+        this.time = 0;
+        this.status = 'idle';
+        this.paused = false;
+        this.particles = [];
+        this.floatingTexts = [];
+
+        this.newGame();
+        this.status = 'idle';
+    }
+
+    // --- Setup -------------------------------------------------------------------
+
+    newGame() {
+        this.level = 1;
+        this.score = 0;
+        this.lives = START_LIVES;
+        this.startLevel();
+    }
+
+    startLevel() {
+        this.settings = levelSettings(this.level);
+        this.dots = MAZE.map((line) => line.split('').map((char) => (char === '.' || char === 'o' ? char : null)));
+        this.dotsLeft = this.dots.flat().filter(Boolean).length;
+        this.fruitAtDots = FRUIT_AFTER_SHARE.map((share) => Math.round(this.dotsLeft * share));
+        this.dotsEaten = 0;
+        this.fruitsShown = 0;
+        this.fruit = null;
+        this.resetPositions();
+        this.refreshHud();
+    }
+
+    // Used at the start of a level and after losing a life: the dots stay as they are.
+    resetPositions() {
+        this.pacman = {
+            ...createEntity(PLAYER_START.col, PLAYER_START.row, DIRS.left),
+            desired: null,
+            desiredAt: 0,
+            active: false,
+        };
+
+        this.ghosts = GHOST_SETUP.map((setup) => ({
+            ...createEntity(setup.start.col, setup.start.row, DIRS.up),
+            id: setup.id,
+            corner: setup.corner,
+            releaseMs: setup.releaseMs,
+            startCol: setup.start.col,
+            mode: setup.releaseMs === 0 ? 'normal' : 'house',
+            forceReverse: false,
+            frightenedLeftMs: 0,
+        }));
+
+        this.playTime = 0;
+        this.globalMode = 'scatter';
+        this.modeIndex = 0;
+        this.modeTimer = MODE_SCHEDULE[0].ms;
+        this.frightened = 0;
+        this.ghostChain = 0;
+        this.statusTimer = READY_MS;
+        this.status = 'ready';
+    }
+
+    start() {
+        this.newGame();
+        ui.hideOverlay();
+    }
+
+    refreshHud() {
+        ui.setScore(this.score);
+        ui.setBest(this.best);
+        ui.setLevel(this.level);
+        ui.setLives(this.lives);
+    }
+
+    refreshTheme() {
+        this.theme = view.readTheme();
+        view.resetRenderCache();
+    }
+
+    // --- Input -------------------------------------------------------------------
+
+    // A turn is remembered for a moment, so pressing a direction slightly before a corner still works.
+    steer(name) {
+        if (this.status !== 'playing' && this.status !== 'ready') {
+            return;
+        }
+        this.pacman.desired = DIRS[name];
+        this.pacman.desiredAt = this.time;
+        this.pacman.active = true;
+    }
+
+    togglePause() {
+        if (this.status !== 'playing' && this.status !== 'ready') {
+            return;
+        }
+        this.paused = !this.paused;
+        if (this.paused) {
+            ui.showOverlay({ title: 'Pausa', text: 'Tómate un respiro.', button: 'Seguir' });
+        } else {
+            ui.hideOverlay();
+        }
+    }
+
+    // --- Update ------------------------------------------------------------------
+
+    update(seconds) {
+        this.time += seconds;
+        this.updateEffects(seconds);
+
+        if (this.paused || this.status === 'idle' || this.status === 'over') {
+            return;
+        }
+
+        const ms = seconds * 1000;
+        if (this.status === 'ready') {
+            this.statusTimer -= ms;
+            if (this.statusTimer <= 0) {
+                this.status = 'playing';
+            }
+        } else if (this.status === 'playing') {
+            this.tick(seconds);
+        } else if (this.status === 'dying') {
+            this.statusTimer -= ms;
+            if (this.statusTimer <= 0) {
+                this.afterDeath();
+            }
+        } else if (this.status === 'clear') {
+            this.statusTimer -= ms;
+            if (this.statusTimer <= 0) {
+                this.level += 1;
+                this.startLevel();
+            }
+        }
+    }
+
+    updateEffects(seconds) {
+        for (const particle of this.particles) {
+            particle.x += particle.vx * seconds;
+            particle.y += particle.vy * seconds;
+            particle.life -= seconds * 1.8;
+        }
+        this.particles = this.particles.filter((particle) => particle.life > 0);
+
+        for (const text of this.floatingTexts) {
+            text.y -= 26 * seconds;
+            text.life -= seconds * 0.9;
+        }
+        this.floatingTexts = this.floatingTexts.filter((text) => text.life > 0);
+    }
+
+    tick(seconds) {
+        const ms = seconds * 1000;
+        this.playTime += ms;
+
+        this.updateModes(ms);
+        this.releaseGhosts();
+        this.movePacman(seconds);
+        if (this.status !== 'playing') {
+            return;
+        }
+        this.moveGhosts(seconds);
+        this.checkCollisions();
+        this.updateFruit(ms);
+    }
+
+    updateModes(ms) {
+        if (this.frightened > 0) {
+            this.frightened -= ms;
+            for (const ghost of this.ghosts) {
+                ghost.frightenedLeftMs = this.frightened;
+            }
+            if (this.frightened <= 0) {
+                this.frightened = 0;
+                for (const ghost of this.ghosts) {
+                    if (ghost.mode === 'frightened') {
+                        ghost.mode = 'normal';
+                    }
+                }
+            }
+            return;
+        }
+
+        this.modeTimer -= ms;
+        if (this.modeTimer <= 0 && this.modeIndex < MODE_SCHEDULE.length - 1) {
+            this.modeIndex += 1;
+            this.globalMode = MODE_SCHEDULE[this.modeIndex].mode;
+            this.modeTimer = MODE_SCHEDULE[this.modeIndex].ms;
+            for (const ghost of this.ghosts) {
+                ghost.forceReverse = ghost.mode === 'normal';
+            }
+        }
+    }
+
+    releaseGhosts() {
+        for (const ghost of this.ghosts) {
+            if (ghost.mode === 'house' && this.playTime >= ghost.releaseMs) {
+                ghost.mode = 'leaving';
+            }
+        }
+    }
+
+    // --- Pac-Man -----------------------------------------------------------------
+
+    movePacman(seconds) {
+        const pacman = this.pacman;
+        if (!pacman.active) {
+            return;
+        }
+        if (this.time - pacman.desiredAt > TURN_MEMORY_SECONDS) {
+            pacman.desired = null;
+        }
+
+        // Turning around is allowed anywhere, not only on a tile.
+        if (!pacman.atCenter && pacman.desired && isOpposite(pacman.desired, pacman.dir)) {
+            [pacman.fromX, pacman.targetX] = [pacman.targetX, pacman.fromX];
+            [pacman.fromY, pacman.targetY] = [pacman.targetY, pacman.fromY];
+            pacman.dir = pacman.desired;
+        }
+
+        moveEntity(
+            pacman,
+            this.settings.playerSpeed * seconds,
+            (entity) => this.choosePacmanDirection(entity),
+            (entity) => this.onPacmanArrive(entity),
+        );
+    }
+
+    choosePacmanDirection(pacman) {
+        const wanted = pacman.desired;
+        if (wanted && this.canWalk(pacman.x + wanted.dx, pacman.y + wanted.dy, false)) {
+            return wanted;
+        }
+        if (this.canWalk(pacman.x + pacman.dir.dx, pacman.y + pacman.dir.dy, false)) {
+            return pacman.dir;
+        }
+        return null;
+    }
+
+    onPacmanArrive(pacman) {
+        const col = Math.round(pacman.x);
+        const row = Math.round(pacman.y);
+        const kind = this.dots[row]?.[col];
+        if (!kind) {
+            return;
+        }
+
+        this.dots[row][col] = null;
+        this.dotsLeft -= 1;
+        this.dotsEaten += 1;
+        play('chomp');
+
+        if (kind === 'o') {
+            this.addScore(PELLET_POINTS);
+            this.frightenGhosts();
+        } else {
+            this.addScore(DOT_POINTS);
+        }
+
+        if (this.fruitsShown < this.fruitAtDots.length && this.dotsEaten >= this.fruitAtDots[this.fruitsShown]) {
+            this.fruitsShown += 1;
+            this.fruit = { ...this.settings.fruit, leftMs: FRUIT_MS };
+        }
+
+        if (this.dotsLeft === 0) {
+            this.clearLevel();
+        }
+    }
+
+    frightenGhosts() {
+        this.ghostChain = 0;
+        this.frightened = this.settings.frightenedMs;
+        for (const ghost of this.ghosts) {
+            if (ghost.mode === 'normal') {
+                ghost.mode = 'frightened';
+                ghost.forceReverse = true;
+                ghost.frightenedLeftMs = this.frightened;
+            }
+        }
+    }
+
+    // --- Ghosts ------------------------------------------------------------------
+
+    moveGhosts(seconds) {
+        for (const ghost of this.ghosts) {
+            if (ghost.mode === 'house') {
+                continue;
+            }
+            moveEntity(
+                ghost,
+                this.ghostSpeed(ghost) * seconds,
+                (entity) => this.chooseGhostDirection(entity),
+                (entity) => this.onGhostArrive(entity),
+            );
+        }
+    }
+
+    ghostSpeed(ghost) {
+        const { ghostSpeed, frightenedSpeed, eatenSpeed, leavingSpeed } = this.settings;
+        return { normal: ghostSpeed, frightened: frightenedSpeed, eaten: eatenSpeed, leaving: leavingSpeed }[ghost.mode];
+    }
+
+    canWalk(col, row, isGhostAllowedThroughDoor) {
+        const tile = tileAt(col, row);
+        if (tile === '#') {
+            return false;
+        }
+        return tile !== DOOR_CHAR || isGhostAllowedThroughDoor;
+    }
+
+    chooseGhostDirection(ghost) {
+        const canPassDoor = ghost.mode === 'leaving' || ghost.mode === 'eaten';
+        const canEnter = (dir) => this.canWalk(ghost.x + dir.dx, ghost.y + dir.dy, canPassDoor);
+
+        if (ghost.forceReverse) {
+            ghost.forceReverse = false;
+            const back = opposite(ghost.dir);
+            if (canEnter(back)) {
+                return back;
+            }
+        }
+
+        let options = DIR_LIST.filter((dir) => canEnter(dir) && !isOpposite(dir, ghost.dir));
+        if (options.length === 0) {
+            options = DIR_LIST.filter(canEnter);
+        }
+        if (ghost.mode === 'frightened') {
+            return options[Math.floor(Math.random() * options.length)];
+        }
+
+        const target = this.ghostTarget(ghost);
+        let best = options[0];
+        let bestDistance = Infinity;
+        for (const dir of options) {
+            const distance = distanceSquared({ col: ghost.x + dir.dx, row: ghost.y + dir.dy }, target);
+            if (distance < bestDistance) {
+                best = dir;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    // Each ghost has its own personality when chasing.
+    ghostTarget(ghost) {
+        if (ghost.mode === 'eaten') {
+            return HOUSE_CENTER;
+        }
+        if (ghost.mode === 'leaving') {
+            return HOUSE_EXIT;
+        }
+        if (this.globalMode === 'scatter') {
+            return ghost.corner;
+        }
+
+        const pacman = this.pacman;
+        const pacTile = { col: Math.round(pacman.x), row: Math.round(pacman.y) };
+        const ahead = (tiles) => ({ col: pacTile.col + pacman.dir.dx * tiles, row: pacTile.row + pacman.dir.dy * tiles });
+
+        if (ghost.id === 'ambusher') {
+            return ahead(4);
+        }
+        if (ghost.id === 'flanker') {
+            const chaser = this.ghosts[0];
+            const pivot = ahead(2);
+            return { col: 2 * pivot.col - Math.round(chaser.x), row: 2 * pivot.row - Math.round(chaser.y) };
+        }
+        if (ghost.id === 'wanderer') {
+            const isFar = distanceSquared({ col: ghost.x, row: ghost.y }, pacTile) > 64;
+            return isFar ? pacTile : ghost.corner;
+        }
+        return pacTile;
+    }
+
+    onGhostArrive(ghost) {
+        if (ghost.mode === 'eaten' && ghost.x === HOUSE_CENTER.col && ghost.y === HOUSE_CENTER.row) {
+            ghost.mode = 'leaving';
+        } else if (ghost.mode === 'leaving' && ghost.x === HOUSE_EXIT.col && ghost.y === HOUSE_EXIT.row) {
+            ghost.mode = 'normal';
+        }
+    }
+
+    // --- Collisions, fruit and scoring ---------------------------------------------
+
+    checkCollisions() {
+        for (const ghost of this.ghosts) {
+            if (ghost.mode === 'house' || ghost.mode === 'eaten') {
+                continue;
+            }
+            const distance = Math.hypot(ghost.x - this.pacman.x, ghost.y - this.pacman.y);
+            if (distance > CATCH_DISTANCE) {
+                continue;
+            }
+            if (ghost.mode === 'frightened') {
+                this.eatGhost(ghost);
+            } else {
+                this.killPacman();
+                return;
+            }
+        }
+    }
+
+    eatGhost(ghost) {
+        const points = GHOST_POINTS[Math.min(this.ghostChain, GHOST_POINTS.length - 1)];
+        this.ghostChain += 1;
+        ghost.mode = 'eaten';
+        this.addScore(points);
+        this.burst(ghost.x, ghost.y, this.theme.scared);
+        this.floatText(ghost.x, ghost.y, points);
+        play('chomp');
+    }
+
+    updateFruit(ms) {
+        if (!this.fruit) {
+            return;
+        }
+        this.fruit.leftMs -= ms;
+        const distance = Math.hypot(this.pacman.x - FRUIT_SPOT.col, this.pacman.y - FRUIT_SPOT.row);
+        if (distance < 0.6) {
+            this.addScore(this.fruit.points);
+            this.burst(FRUIT_SPOT.col, FRUIT_SPOT.row, this.theme.pellet);
+            this.floatText(FRUIT_SPOT.col, FRUIT_SPOT.row, this.fruit.points);
+            play('chomp');
+            this.fruit = null;
+        } else if (this.fruit.leftMs <= 0) {
+            this.fruit = null;
+        }
+    }
+
+    addScore(points) {
+        this.score += points;
+        ui.setScore(this.score);
+        if (this.score > this.best) {
+            this.best = this.score;
+            localStorage.setItem(BEST_SCORE_KEY, this.best);
+            ui.setBest(this.best);
+        }
+    }
+
+    // --- Life cycle ----------------------------------------------------------------
+
+    killPacman() {
+        this.status = 'dying';
+        this.statusTimer = DYING_MS;
+        this.lives -= 1;
+        ui.setLives(this.lives);
+        play('death');
+    }
+
+    afterDeath() {
+        if (this.lives > 0) {
+            this.resetPositions();
+            return;
+        }
+        this.status = 'over';
+        ui.showOverlay({
+            title: 'Fin del juego',
+            text: `Has llegado al nivel ${this.level} con ${this.score} puntos.`,
+            button: 'Reintentar',
+            lose: true,
+        });
+    }
+
+    clearLevel() {
+        this.status = 'clear';
+        this.statusTimer = CLEAR_MS;
+        this.fruit = null;
+        play('victory');
+    }
+
+    // --- Effects -------------------------------------------------------------------
+
+    burst(col, row, color) {
+        for (let i = 0; i < 14; i++) {
+            const angle = (i / 14) * Math.PI * 2;
+            const speed = 90 + Math.random() * 90;
+            this.particles.push({
+                x: (col + 0.5) * TILE,
+                y: (row + 0.5) * TILE,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                size: 3 + Math.random() * 3,
+                life: 1,
+                color,
+            });
+        }
+    }
+
+    floatText(col, row, points) {
+        this.floatingTexts.push({ x: (col + 0.5) * TILE, y: (row + 0.5) * TILE, label: String(points), life: 1 });
+    }
+
+    // --- Drawing -------------------------------------------------------------------
+
+    draw() {
+        const { ctx, theme } = this;
+        const isClearing = this.status === 'clear';
+        const isDying = this.status === 'dying';
+        const dyingProgress = isDying ? Math.min(Math.max((1 - this.statusTimer / DYING_MS - 0.12) / 0.88, 0), 1) : null;
+
+        view.drawBoardBackground(ctx, theme);
+        view.drawMaze(ctx, theme, isClearing && Math.floor(this.time * 5) % 2 === 0);
+        view.drawDots(ctx, theme, this.dots, this.time);
+
+        if (this.fruit) {
+            view.drawFruit(ctx, this.fruit.name);
+        }
+        if (!isClearing && !(isDying && dyingProgress > 0)) {
+            for (const ghost of this.ghosts) {
+                view.drawGhost(ctx, theme, ui.skins.ghost, ghost, this.time);
+            }
+        }
+        view.drawPacman(ctx, theme, ui.skins.pacman, this.pacman, this.time, dyingProgress);
+
+        view.drawParticles(ctx, this.particles);
+        view.drawFloatingTexts(ctx, theme, this.floatingTexts);
+
+        if (this.status === 'ready') {
+            view.drawBanner(ctx, theme, '¡Listo!');
+        } else if (isClearing) {
+            view.drawBanner(ctx, theme, `¡Nivel ${this.level + 1}!`);
+        }
+    }
+}
+
+// --- Start-up --------------------------------------------------------------------
+
+const game = new Game(document.getElementById('canvas'));
+game.refreshHud();
+
+let lastFrame = performance.now();
+function frame(now) {
+    const seconds = Math.min((now - lastFrame) / 1000, MAX_FRAME_SECONDS);
+    lastFrame = now;
+    game.update(seconds);
+    game.draw();
+    requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+ui.onPrimaryAction(() => {
+    if (game.paused) {
+        game.togglePause();
+    } else {
+        game.start();
+    }
+});
+ui.onSteer((direction) => game.steer(direction));
+ui.onMuteToggle((isMuted) => {
+    muted = isMuted;
+});
+ui.onThemeChange(() => game.refreshTheme());
+
+const KEY_DIRECTIONS = {
+    ArrowLeft: 'left',
+    KeyA: 'left',
+    ArrowRight: 'right',
+    KeyD: 'right',
+    ArrowUp: 'up',
+    KeyW: 'up',
+    ArrowDown: 'down',
+    KeyS: 'down',
+};
+
+document.addEventListener('keydown', (event) => {
+    if (KEY_DIRECTIONS[event.code]) {
+        event.preventDefault();
+        game.steer(KEY_DIRECTIONS[event.code]);
+    } else if (event.code === 'Escape' || event.code === 'KeyP') {
+        game.togglePause();
+    }
+});
+
+// Never keep running behind the user's back.
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden && !game.paused) {
+        game.togglePause();
+    }
+});
+
+// Handy for testing from the console.
+window.pacman = game;

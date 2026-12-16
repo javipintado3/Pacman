@@ -3,39 +3,61 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-    <title>PAC-MAN</title>
+    <title>Pac-Man</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
 </head>
 <body>
     <main class="app">
-        <header class="hud">
-            <div class="hud__item">
-                <span class="hud__label">PUNTOS</span>
-                <span class="hud__value" id="score">0</span>
-            </div>
-            <h1 class="title">PAC-MAN</h1>
-            <div class="hud__item hud__item--right">
-                <span class="hud__label">RÉCORD</span>
-                <span class="hud__value" id="best">0</span>
+        <header class="topbar">
+            <h1 class="brand">Pac-Man</h1>
+            <div class="topbar__actions">
+                <button class="pill" id="theme" type="button">Tema</button>
+                <button class="pill" id="mute" type="button">Sonido: sí</button>
             </div>
         </header>
 
-        <div class="hud hud--sub">
-            <div class="lives" id="lives" aria-label="Vidas"></div>
-            <button class="icon-button" id="mute" type="button" aria-label="Silenciar">🔊</button>
-        </div>
+        <section class="stats" aria-label="Marcador">
+            <div class="stat">
+                <span class="stat__label">Puntos</span>
+                <span class="stat__value" id="score">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat__label">Récord</span>
+                <span class="stat__value" id="best">0</span>
+            </div>
+            <div class="stat">
+                <span class="stat__label">Nivel</span>
+                <span class="stat__value" id="level">1</span>
+            </div>
+            <div class="stat stat--lives">
+                <span class="stat__label">Vidas</span>
+                <div class="lives" id="lives" aria-label="Vidas"></div>
+            </div>
+        </section>
 
         <section class="board" id="board">
-            <div id="game"></div>
+            <canvas id="canvas" aria-label="Tablero de Pac-Man"></canvas>
 
             <div class="overlay" id="overlay">
-                <h2 class="overlay__title" id="overlay-title">PAC-MAN</h2>
-                <p class="overlay__text" id="overlay-text">Come todos los puntos y esquiva a los fantasmas.</p>
-                <button class="button" id="overlay-button" type="button">JUGAR</button>
-                <p class="overlay__hint">Flechas o WASD · en el móvil, desliza el dedo</p>
+                <div class="card">
+                    <h2 class="overlay__title" id="overlay-title">Pac-Man</h2>
+                    <p class="overlay__text" id="overlay-text">Come todos los puntos y esquiva a los fantasmas. Las bolas grandes te dejan comerlos.</p>
+
+                    <div class="picker">
+                        <span class="picker__label">Pac-Man</span>
+                        <div class="picker__options" id="pacman-skins"></div>
+                    </div>
+                    <div class="picker">
+                        <span class="picker__label">Fantasmas</span>
+                        <div class="picker__options" id="ghost-skins"></div>
+                    </div>
+
+                    <button class="button" id="overlay-button" type="button">Jugar</button>
+                    <p class="overlay__hint">Flechas o WASD · P para pausar · en el móvil, desliza el dedo</p>
+                </div>
             </div>
         </section>
 
@@ -47,7 +69,6 @@
         </nav>
     </main>
 
-    <script src="phaser.js"></script>
-    <script src="game.js"></script>
+    <script type="module" src="js/game.js"></script>
 </body>
 </html>
