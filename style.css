@@ -110,6 +110,35 @@ body {
     justify-content: space-between;
 }
 
+.style-switch {
+    display: flex;
+    gap: 4px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--card);
+}
+
+.style-switch__button {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: 800 12px var(--font);
+    cursor: pointer;
+}
+
+.style-switch__button[aria-pressed="true"] {
+    background: var(--pacman);
+    color: #2b2d42;
+}
+
+.style-switch__button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 .brand {
     margin: 0;
     font-size: 26px;
@@ -894,4 +923,52 @@ body {
 
 .toast[hidden] {
     display: none;
+}
+
+/* The main menu in the soft HD style: the same screen, with the soft look instead of the arcade one. */
+
+:root[data-style="hd"] .overlay__title--menu {
+    margin: 0;
+    color: var(--text);
+    font: 900 clamp(36px, 8vw, 54px) var(--font);
+    letter-spacing: -1px;
+    text-shadow: none;
+    text-transform: none;
+}
+
+:root[data-style="hd"] .menu-scene {
+    image-rendering: auto;
+}
+
+:root[data-style="hd"] .button--retro {
+    padding: 14px 24px;
+    border: 0;
+    border-radius: 16px;
+    background: var(--pacman);
+    color: #2b2d42;
+    font: 900 16px var(--font);
+    text-align: center;
+    text-transform: none;
+    transition: transform 0.12s, filter 0.12s;
+}
+
+:root[data-style="hd"] .button--retro:not(.button--retro-main) {
+    background: var(--line);
+    color: var(--text);
+}
+
+:root[data-style="hd"] .button--retro::before {
+    display: none;
+}
+
+:root[data-style="hd"] .button--retro:hover,
+:root[data-style="hd"] .button--retro:focus-visible {
+    transform: translateY(-2px);
+    filter: brightness(1.05);
+}
+
+:root[data-style="hd"] .overlay__hint--retro {
+    color: var(--muted);
+    font: 600 12px var(--font);
+    text-transform: none;
 }

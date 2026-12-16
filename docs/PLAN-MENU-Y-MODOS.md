@@ -255,6 +255,7 @@ Lo que se va decidiendo mientras se construye. Lo más reciente, abajo.
 | 2026-12-16 | **Pruebas completas en Chrome:** 8 combos de estilo y modo, paso de niveles con cambio de mapa y móvil, sin errores. Falta que Javier pruebe a mano el móvil real, el sonido y el equilibrio. |
 | 2026-12-16 | **Opciones extra (C1):** flechas táctiles sí/no, sensibilidad al deslizar (baja, media, alta), vibración (solo si el dispositivo puede) y Borrar progreso con dos pulsaciones (borra récords, desbloqueos y skins; conserva las opciones). |
 | 2026-12-16 | **Pruebas a mano:** lista en `docs/PRUEBAS-A-MANO.md`, con lo ya comprobado en Chrome y lo que falta en móvil real. |
+| 2026-12-16 | **El menú sigue al estilo y el estilo se cambia siempre** (petición de Javier): el menú principal es arcade en Bits y suave en HD (con una animación vectorial que usa las skins elegidas). Botones Bits / HD en la barra superior, con candado si HD no está desbloqueado. En los menús solo cambia el aspecto; en plena partida la primera pulsación avisa y la segunda empieza una partida nueva, porque los récords y los mapas dependen del estilo. El estilo elegido se recuerda. |
 
 ### Pendiente de decidir
 
