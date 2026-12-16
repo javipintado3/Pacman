@@ -21,6 +21,7 @@ import {
     mazeFor,
 } from './config.js';
 import { t } from './i18n.js';
+import { actionFor } from './controls.js';
 import { completeChallenge, recordLevel } from './unlocks.js';
 import { getBest, getLastRun, setBest, setLastRun } from './records.js';
 import * as view from './render.js';
@@ -277,6 +278,13 @@ class Game {
             ui.showMessage({ title: t('pause.title'), text: t('pause.text'), primary: t('pause.resume'), action: 'resume' });
         } else {
             ui.hideOverlay();
+        }
+    }
+
+    // Pauses if a game is running (used when the help panel opens).
+    pause() {
+        if (!this.paused) {
+            this.togglePause();
         }
     }
 
@@ -792,26 +800,17 @@ ui.init({
     themeChanged: () => game.refreshTheme(),
     switchStyle: (style) => game.switchStyle(style),
     isPlaying: () => game.isPlaying(),
+    pause: () => game.pause(),
 });
 ui.onSteer((direction) => game.steer(direction));
 
-const KEY_DIRECTIONS = {
-    ArrowLeft: 'left',
-    KeyA: 'left',
-    ArrowRight: 'right',
-    KeyD: 'right',
-    ArrowUp: 'up',
-    KeyW: 'up',
-    ArrowDown: 'down',
-    KeyS: 'down',
-};
-
 document.addEventListener('keydown', (event) => {
-    if (KEY_DIRECTIONS[event.code]) {
-        event.preventDefault();
-        game.steer(KEY_DIRECTIONS[event.code]);
-    } else if (event.code === 'Escape' || event.code === 'KeyP') {
+    const action = actionFor(event.code);
+    if (action === 'pause') {
         game.togglePause();
+    } else if (action) {
+        event.preventDefault();
+        game.steer(action);
     }
 });
 
