@@ -2,6 +2,7 @@
 
 import { MODES, STYLES } from './config.js';
 import { applyTranslations, getLang, setLang, t } from './i18n.js';
+import { ACTIONS, getBindings, keyLabel, resetControls, setKey } from './controls.js';
 import { createMenuScene } from './menu-scene.js';
 import { createMenuSceneHd } from './menu-scene-hd.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhostSkin, paintPacmanSkin, readTheme } from './render.js';
@@ -22,12 +23,12 @@ const PREVIEW_SIZE = 96;
 const PREVIEW_GHOST_IDS = ['chaser', 'ambusher', 'flanker', 'wanderer', 'chaser'];
 
 // Where Escape or "Back" leads from each screen.
-const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', skins: 'options' };
+const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', skins: 'options', controls: 'options' };
 
 const element = (id) => document.getElementById(id);
 
 // What the game does when the player presses a menu button. The game fills these in with `ui.init`.
-const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {}, switchStyle() {}, isPlaying: () => false };
+const actions = { start() {}, resume() {}, restart() {}, toMenu() {}, themeChanged() {}, switchStyle() {}, isPlaying: () => false, pause() {} };
 
 let currentScreen = 'menu';
 let menuScene = null;
@@ -234,6 +235,7 @@ export const ui = {
 
         bindMenu();
         bindStyleSwitch();
+        bindHelp();
         bindOptions();
         buildSkinPicker();
         applyTranslations();
@@ -284,6 +286,9 @@ function renderScreen(name) {
         buildSkinPicker();
         renderPreviews();
         startPreviewLoop();
+    } else if (name === 'controls') {
+        renderKeymap();
+        syncOptions();
     } else if (name === 'options') {
         syncOptions();
     }
@@ -352,11 +357,111 @@ function bindStyleSwitch() {
     });
 }
 
+// --- Keyboard controls: the key map screen and the help panel -----------------------------
+
+let listeningFor = null;
+
+function renderKeymap() {
+    const keymap = element('keymap');
+    keymap.innerHTML = '';
+    const bindings = getBindings();
+    for (const action of ACTIONS) {
+        const row = document.createElement('div');
+        row.className = 'option';
+        row.innerHTML = `<span class="option__label">${t(`action.${action}`)}</span><div class="segmented"></div>`;
+        bindings[action].forEach((code, slot) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'segmented__button';
+            const isListening = listeningFor?.action === action && listeningFor.slot === slot;
+            button.textContent = isListening ? t('controls.press') : keyLabel(code);
+            button.setAttribute('aria-pressed', String(isListening));
+            button.addEventListener('click', () => {
+                listeningFor = { action, slot };
+                renderKeymap();
+            });
+            row.querySelector('.segmented').appendChild(button);
+        });
+        keymap.appendChild(row);
+    }
+}
+
+function renderHelp() {
+    const list = element('help-list');
+    list.innerHTML = '';
+    const bindings = getBindings();
+    for (const action of ACTIONS) {
+        const term = document.createElement('dt');
+        term.textContent = t(`action.${action}`);
+        const detail = document.createElement('dd');
+        detail.textContent = bindings[action].filter(Boolean).map(keyLabel).join(' · ') || '—';
+        list.append(term, detail);
+    }
+}
+
+function bindHelp() {
+    const button = element('help-button');
+    const panel = element('help-panel');
+    const setOpen = (open) => {
+        if (open) {
+            renderHelp();
+            if (actions.isPlaying()) {
+                actions.pause();
+            }
+        }
+        panel.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+    };
+    button.addEventListener('click', () => setOpen(panel.hidden));
+    element('help-change').addEventListener('click', () => {
+        setOpen(false);
+        ui.showScreen('controls');
+    });
+    document.addEventListener('pointerdown', (event) => {
+        if (!panel.hidden && !panel.contains(event.target) && event.target !== button) {
+            setOpen(false);
+        }
+    });
+    document.addEventListener(
+        'keydown',
+        (event) => {
+            if (event.code === 'Escape' && !panel.hidden) {
+                event.stopImmediatePropagation();
+                setOpen(false);
+            }
+        },
+        true,
+    );
+
+    // Waiting for a key: the next key press becomes the new binding (Escape cancels).
+    document.addEventListener(
+        'keydown',
+        (event) => {
+            if (!listeningFor) {
+                return;
+            }
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (event.code !== 'Escape') {
+                setKey(listeningFor.action, listeningFor.slot, event.code);
+            }
+            listeningFor = null;
+            renderKeymap();
+        },
+        true,
+    );
+    element('reset-controls').addEventListener('click', () => {
+        resetControls();
+        renderKeymap();
+    });
+}
+
 function bindMenu() {
     element('menu-play').addEventListener('click', () => ui.showScreen('style'));
     element('menu-options').addEventListener('click', () => ui.showScreen('options'));
     element('menu-last').addEventListener('click', () => actions.start(getLastRun()));
     element('open-skins').addEventListener('click', () => ui.showScreen('skins'));
+    element('open-controls').addEventListener('click', () => ui.showScreen('controls'));
     element('message-primary').addEventListener('click', () => actions[messageAction]());
     element('message-menu').addEventListener('click', () => actions.toMenu());
 

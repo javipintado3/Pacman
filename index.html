@@ -58,7 +58,6 @@
                         <button class="button button--retro button--retro-main" id="menu-play" type="button" data-i18n="menu.play"></button>
                         <button class="button button--retro" id="menu-options" type="button" data-i18n="menu.options"></button>
                         <button class="last-run" id="menu-last" type="button" hidden></button>
-                        <p class="overlay__hint overlay__hint--retro" data-i18n="menu.hint"></p>
                     </section>
 
                     <!-- Play, step 1: style -->
@@ -80,6 +79,7 @@
                         <h2 class="screen__title" data-i18n="options.title"></h2>
 
                         <button class="button button--soft" id="open-skins" type="button" data-i18n="options.skins"></button>
+                        <button class="button button--soft" id="open-controls" type="button" data-i18n="options.controls"></button>
 
                         <div class="option">
                             <span class="option__label" data-i18n="options.sound"></span>
@@ -114,6 +114,22 @@
                             </div>
                         </div>
 
+                        <div class="option" id="fullscreen-row">
+                            <span class="option__label" data-i18n="options.fullscreen"></span>
+                            <button class="segmented__button" id="fullscreen" type="button"></button>
+                        </div>
+
+                        <button class="button button--soft" id="reset-progress" type="button"></button>
+
+                        <button class="button button--soft" data-back type="button" data-i18n="back"></button>
+                    </section>
+
+                    <!-- Controls -->
+                    <section class="screen" data-screen="controls" hidden>
+                        <h2 class="screen__title" data-i18n="controls.title"></h2>
+                        <div class="keymap" id="keymap"></div>
+                        <button class="button button--soft" id="reset-controls" type="button" data-i18n="controls.reset"></button>
+
                         <div class="option">
                             <span class="option__label" data-i18n="options.arrows"></span>
                             <div class="segmented" data-option="arrows">
@@ -138,13 +154,6 @@
                                 <button class="segmented__button" type="button" data-value="off" data-i18n="toggle.off"></button>
                             </div>
                         </div>
-
-                        <div class="option" id="fullscreen-row">
-                            <span class="option__label" data-i18n="options.fullscreen"></span>
-                            <button class="segmented__button" id="fullscreen" type="button"></button>
-                        </div>
-
-                        <button class="button button--soft" id="reset-progress" type="button"></button>
 
                         <button class="button button--soft" data-back type="button" data-i18n="back"></button>
                     </section>
@@ -182,6 +191,14 @@
             <button class="dpad__button dpad__button--down" data-direction="down" type="button" data-i18n-aria="dir.down">▼</button>
         </nav>
     </main>
+
+    <button class="help-button" id="help-button" type="button" aria-expanded="false" data-i18n-aria="help.open">?</button>
+    <aside class="help-panel" id="help-panel" role="dialog" data-i18n-aria="help.title" hidden>
+        <h2 class="help-panel__title" data-i18n="help.title"></h2>
+        <dl class="help-panel__list" id="help-list"></dl>
+        <p class="help-panel__touch" data-i18n="help.touch"></p>
+        <button class="help-panel__change" id="help-change" type="button" data-i18n="help.change"></button>
+    </aside>
 
     <script type="module" src="js/game.js"></script>
 </body>

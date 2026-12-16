@@ -1079,3 +1079,123 @@ body {
 :root[data-style="hd"] .picker__label {
     font-family: var(--font-body);
 }
+
+/* Help button (bottom corner) and its panel with the controls */
+
+.help-button {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 30;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--text);
+    font: 900 18px var(--font);
+    cursor: pointer;
+}
+
+.help-button:hover,
+.help-button:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.help-panel {
+    position: fixed;
+    right: 16px;
+    bottom: 64px;
+    z-index: 30;
+    width: min(300px, calc(100vw - 32px));
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--card);
+    color: var(--text);
+    box-shadow: var(--shadow);
+}
+
+.help-panel[hidden] {
+    display: none;
+}
+
+.help-panel__title {
+    margin: 0 0 10px;
+    font-size: 16px;
+}
+
+.help-panel__list {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 14px;
+    margin: 0;
+}
+
+.help-panel__list dt {
+    color: var(--muted);
+}
+
+.help-panel__list dd {
+    margin: 0;
+    font-weight: 800;
+    text-align: right;
+}
+
+.help-panel__touch {
+    margin: 12px 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.help-panel__change {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    font: 800 13px var(--font);
+    cursor: pointer;
+}
+
+.keymap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+}
+
+:root[data-style="bits"] .help-button,
+:root[data-style="bits"] .help-panel,
+:root[data-style="bits"] .help-panel__change {
+    border-width: 3px;
+    border-radius: 0;
+    background: #000;
+    color: #fff;
+    font-family: "Press Start 2P", "Courier New", monospace;
+}
+
+:root[data-style="bits"] .help-panel {
+    font-size: 9px;
+    line-height: 1.9;
+}
+
+:root[data-style="bits"] .help-panel__title {
+    color: var(--pacman);
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+:root[data-style="bits"] .help-panel__touch {
+    font-size: 8px;
+}
+
+/* The arrow symbols do not exist in the pixel font, so key names use the normal one. */
+:root[data-style="bits"] .help-panel__list dd,
+:root[data-style="bits"] .keymap .segmented__button {
+    font-family: "Nunito", system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 900;
+}
