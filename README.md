@@ -1,5 +1,7 @@
 # PAC-MAN
 
+**[▶ Play it online](https://javipintado3.github.io/Pacman/)**
+
 A browser version of the classic **Pac-Man**, built with plain **JavaScript** and the Canvas API. No frameworks, no build step.
 It started as a project for my vocational degree (HLC) when I was taking my first steps in programming, and I have rebuilt it since.
 
@@ -49,7 +51,9 @@ See [the plan](docs/PLAN-MENU-Y-MODOS.md) for how it was designed and [the manua
 
 ## Play
 
-The game uses ES modules, so it needs a local web server (browsers block them from `file://`):
+**Play online: <https://javipintado3.github.io/Pacman/>** (the latest v2, published from `main`).
+
+To run it on your computer instead, the game uses ES modules, so it needs a local web server (browsers block them from `file://`):
 
 ```bash
 npx serve .
