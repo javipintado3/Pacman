@@ -38,7 +38,8 @@ const TEXTS = {
         'play.modeTitle': 'Elige un modo',
 
         'style.hd.name': 'HD',
-        'style.hd.desc': 'El aspecto suave: formas redondeadas, colores pastel y skins.',
+        'style.hd.desc': 'El aspecto moderno: neón, brillos y colores vivos.',
+        'style.hd.howto': 'Para desbloquear HD, llega al nivel 3 en cualquier modo (el modo Relajado no cuenta). Tu mejor nivel: {n}.',
         'style.bits.name': 'Bits',
         'style.bits.desc': 'Arcade de bits antiguos: fondo negro, paredes azules y píxeles.',
 
@@ -173,7 +174,8 @@ const TEXTS = {
         'play.modeTitle': 'Choose a mode',
 
         'style.hd.name': 'HD',
-        'style.hd.desc': 'The soft look: rounded shapes, pastel colours and skins.',
+        'style.hd.desc': 'The modern look: neon, glow and vivid colours.',
+        'style.hd.howto': 'To unlock HD, reach level 3 in any mode (Relaxed does not count). Your best level: {n}.',
         'style.bits.name': 'Bits',
         'style.bits.desc': 'Old arcade bits: black background, blue walls and pixels.',
 

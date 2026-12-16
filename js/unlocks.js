@@ -83,3 +83,6 @@ export function completeChallenge(challengeId, modeId) {
     localStorage.setItem(UNLOCKS_KEY, JSON.stringify(after));
     return everyItem().filter(({ kind, id }) => !isOpen(kind, id, before) && isOpen(kind, id, after));
 }
+
+// The highest level reached so far (the progress towards unlocking HD).
+export const bestLevel = () => load().maxLevel;
