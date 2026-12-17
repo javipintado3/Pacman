@@ -8,6 +8,7 @@ import { createMenuSceneHd } from './menu-scene-hd.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhostSkin, paintPacmanSkin, readTheme } from './render.js';
 import { playSound } from './sound.js';
 import { getBest, getLastRun } from './records.js';
+import { ACHIEVEMENTS, getStat, isEarned } from './stats.js';
 import { bestLevel, isUnlocked, ruleOf } from './unlocks.js';
 
 const SKINS_KEY = 'pacman-skins';
@@ -15,7 +16,7 @@ const THEME_KEY = 'pacman-theme';
 const OPTIONS_KEY = 'pacman-options';
 const SWIPE_MIN_DISTANCE = { low: 50, normal: 30, high: 16 };
 const STYLE_KEY = 'pacman-style';
-const RESET_KEYS = [STYLE_KEY, 'pacman-best-scores', 'pacman-best-score', 'pacman-last-run', 'pacman-unlocks', 'pacman-skins'];
+const RESET_KEYS = [STYLE_KEY, 'pacman-best-scores', 'pacman-best-score', 'pacman-last-run', 'pacman-unlocks', 'pacman-skins', 'pacman-stats'];
 const RESET_CONFIRM_MS = 4000;
 const TOAST_MS = 4000;
 const DEFAULT_STYLE = 'bits';
@@ -24,7 +25,7 @@ const PREVIEW_SIZE = 96;
 const PREVIEW_GHOST_IDS = ['chaser', 'ambusher', 'flanker', 'wanderer', 'chaser'];
 
 // Where Escape or "Back" leads from each screen.
-const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', skins: 'options', controls: 'options' };
+const PARENT_SCREEN = { style: 'menu', mode: 'style', options: 'menu', stats: 'menu', skins: 'options', controls: 'options' };
 
 const element = (id) => document.getElementById(id);
 
@@ -267,6 +268,49 @@ function startPreviewLoop() {
     requestAnimationFrame(tick);
 }
 
+// The statistics screen: a grid of totals and the list of achievements with their progress.
+const STAT_ORDER = ['games', 'seconds', 'dots', 'ghosts', 'fruits', 'deaths', 'topLevel', 'topScore', 'combo'];
+
+function formatStat(name) {
+    const value = getStat(name);
+    if (name === 'seconds') {
+        const minutes = Math.floor(value / 60);
+        return minutes >= 60 ? t('time.hm', { h: Math.floor(minutes / 60), m: minutes % 60 }) : t('time.m', { m: minutes });
+    }
+    return value.toLocaleString(getLang());
+}
+
+function renderStats() {
+    element('stats-grid').replaceChildren(
+        ...STAT_ORDER.flatMap((name) => {
+            const label = document.createElement('dt');
+            label.textContent = t(`stat.${name}`);
+            const value = document.createElement('dd');
+            value.textContent = formatStat(name);
+            return [label, value];
+        }),
+    );
+
+    const earned = ACHIEVEMENTS.filter(({ id }) => isEarned(id)).length;
+    element('achievements-title').textContent = t('achievements.title', { done: earned, total: ACHIEVEMENTS.length });
+    element('achievements').replaceChildren(
+        ...ACHIEVEMENTS.map(({ id, stat, target }) => {
+            const item = document.createElement('li');
+            const done = isEarned(id);
+            item.className = done ? 'achievement achievement--done' : 'achievement';
+            const name = document.createElement('strong');
+            name.textContent = t(`ach.${id}.name`);
+            const text = document.createElement('span');
+            text.textContent = t(`ach.${id}.text`, { n: target.toLocaleString(getLang()) });
+            const progress = document.createElement('progress');
+            progress.max = target;
+            progress.value = Math.min(getStat(stat), target);
+            item.append(name, text, ...(done ? [] : [progress]));
+            return item;
+        }),
+    );
+}
+
 function renderScreen(name) {
     if (name === 'menu') {
         renderLastRun();
@@ -286,6 +330,8 @@ function renderScreen(name) {
             meta: t('record', { n: getBest(pendingStyle, item.id) }),
             onPick: () => actions.start({ style: pendingStyle, mode: item.id }),
         }));
+    } else if (name === 'stats') {
+        renderStats();
     } else if (name === 'skins') {
         buildSkinPicker();
         renderPreviews();
@@ -467,6 +513,7 @@ function bindHelp() {
 function bindMenu() {
     element('menu-play').addEventListener('click', () => ui.showScreen('style'));
     element('menu-options').addEventListener('click', () => ui.showScreen('options'));
+    element('menu-stats').addEventListener('click', () => ui.showScreen('stats'));
     element('menu-last').addEventListener('click', () => actions.start(getLastRun()));
     element('open-skins').addEventListener('click', () => ui.showScreen('skins'));
     element('open-controls').addEventListener('click', () => ui.showScreen('controls'));
