@@ -40,9 +40,9 @@ export function setBest(style, mode, score) {
 export function getLastRun() {
     const saved = readJson(LAST_RUN_KEY);
     const isPlayable = STYLES[saved?.style]?.available && isUnlocked('style', saved.style) && MODES[saved?.mode]?.available;
-    return isPlayable ? { style: saved.style, mode: saved.mode } : null;
+    return isPlayable ? { style: saved.style, mode: saved.mode, players: saved.players === 2 ? 2 : 1 } : null;
 }
 
-export function setLastRun({ style, mode }) {
-    localStorage.setItem(LAST_RUN_KEY, JSON.stringify({ style, mode }));
+export function setLastRun({ style, mode, players = 1 }) {
+    localStorage.setItem(LAST_RUN_KEY, JSON.stringify({ style, mode, players }));
 }

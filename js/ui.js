@@ -51,7 +51,7 @@ function loadSkins() {
 }
 
 function loadOptions() {
-    const defaults = { volume: 0.8, muted: false, effects: 'full', arrows: 'on', swipe: 'normal', vibration: 'on' };
+    const defaults = { volume: 0.8, muted: false, effects: 'full', arrows: 'on', swipe: 'normal', vibration: 'on', players: 1 };
     try {
         const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY));
         return {
@@ -61,6 +61,7 @@ function loadOptions() {
             arrows: saved?.arrows === 'off' ? 'off' : defaults.arrows,
             swipe: saved?.swipe in SWIPE_MIN_DISTANCE ? saved.swipe : defaults.swipe,
             vibration: saved?.vibration === 'off' ? 'off' : defaults.vibration,
+            players: saved?.players === 2 ? 2 : defaults.players,
         };
     } catch {
         return defaults;
@@ -81,6 +82,22 @@ export const ui = {
 
     setBest(value) {
         element('best').textContent = value;
+    },
+
+    // Two players: the Score and Best cells show one score each and the player in turn is highlighted.
+    // Pass null to go back to the normal Score and Best.
+    setVersus(scores, active = 0) {
+        const cells = [element('score'), element('best')].map((value) => value.parentElement);
+        cells.forEach((cell, index) => {
+            cell.classList.toggle('stat--active', scores !== null && index === active);
+            cell.querySelector('.stat__label').textContent = scores
+                ? t('hud.versus', { n: index + 1 })
+                : t(index === 0 ? 'hud.score' : 'hud.best');
+        });
+        if (scores) {
+            element('score').textContent = scores[0];
+            element('best').textContent = scores[1];
+        }
     },
 
     setLevel(value) {
@@ -326,9 +343,10 @@ function renderScreen(name) {
             },
         }));
     } else if (name === 'mode') {
+        syncOptions();
         renderChoices('mode-choices', Object.values(MODES), 'mode', (item) => ({
             meta: t('record', { n: getBest(pendingStyle, item.id) }),
-            onPick: () => actions.start({ style: pendingStyle, mode: item.id }),
+            onPick: () => actions.start({ style: pendingStyle, mode: item.id, players: ui.options.players }),
         }));
     } else if (name === 'stats') {
         renderStats();
@@ -370,7 +388,7 @@ function renderLastRun() {
     const button = element('menu-last');
     button.hidden = lastRun === null;
     if (lastRun) {
-        button.textContent = t('menu.last', {
+        button.textContent = t(lastRun.players === 2 ? 'menu.last.two' : 'menu.last', {
             style: t(`style.${lastRun.style}.name`),
             mode: t(`mode.${lastRun.mode}.name`),
             best: getBest(lastRun.style, lastRun.mode),
@@ -582,6 +600,11 @@ function bindOptions() {
         syncOptions();
     });
 
+    bindSegmented('players', (value) => {
+        ui.options.players = Number(value) === 2 ? 2 : 1;
+        saveOptions();
+    });
+
     bindSegmented('lang', (value) => {
         setLang(value);
         applyTranslations();
@@ -690,6 +713,7 @@ function syncOptions() {
     markSelected('arrows', ui.options.arrows);
     markSelected('swipe', ui.options.swipe);
     markSelected('vibration', ui.options.vibration);
+    markSelected('players', String(ui.options.players));
     element('reset-progress').textContent = t('reset.button');
     element('fullscreen').textContent = t(document.fullscreenElement ? 'fullscreen.exit' : 'fullscreen.enter');
     element('install').textContent = t(installPrompt || !/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'install.button' : 'install.ios');
