@@ -27,18 +27,13 @@ import { actionFor } from './controls.js';
 import { completeChallenge, recordLevel } from './unlocks.js';
 import { getBest, getLastRun, setBest, setLastRun } from './records.js';
 import * as view from './render.js';
+import { playSound, setAmbience } from './sound.js';
 import { ui } from './ui.js';
 
 const DEFAULT_RUN = { style: 'bits', mode: 'classic' };
 const CATCH_DISTANCE = 0.55;
 const TURN_MEMORY_SECONDS = 0.7;
 const MAX_FRAME_SECONDS = 0.05;
-
-const SOUND_FILES = {
-    chomp: 'assets/pacmanchomp.wav',
-    death: 'assets/pacmandeath.wav',
-    victory: 'assets/pacmanvictory.wav',
-};
 
 // --- Small helpers -------------------------------------------------------------
 
@@ -96,20 +91,6 @@ function moveEntity(entity, distance, cols, decide, onArrive) {
             onArrive(entity);
         }
     }
-}
-
-// --- Sound ---------------------------------------------------------------------
-
-const sounds = Object.fromEntries(Object.entries(SOUND_FILES).map(([name, file]) => [name, new Audio(file)]));
-
-function play(name) {
-    if (ui.options.muted) {
-        return;
-    }
-    const sound = sounds[name];
-    sound.volume = ui.options.volume;
-    sound.currentTime = 0;
-    sound.play().catch(() => {});
 }
 
 // --- The game ------------------------------------------------------------------
@@ -224,6 +205,20 @@ class Game {
         this.paused = false;
         this.newGame();
         ui.hideOverlay();
+        playSound('start');
+    }
+
+    // The quiet loop under the game: siren, scared ghosts or eyes going home. Silent when not playing.
+    updateAmbience() {
+        if (this.paused || this.status !== 'playing') {
+            setAmbience(null);
+        } else if (this.ghosts.some((ghost) => ghost.mode === 'eaten')) {
+            setAmbience('eyes');
+        } else if (this.frightened > 0) {
+            setAmbience('scared');
+        } else {
+            setAmbience('siren', 1 - this.dotsLeft / this.totalDots);
+        }
     }
 
     // True while a game is running, so switching style would lose it.
@@ -298,6 +293,7 @@ class Game {
     update(seconds) {
         this.time += seconds;
         this.updateEffects(seconds);
+        this.updateAmbience();
 
         if (this.paused || this.status === 'idle' || this.status === 'over') {
             return;
@@ -450,12 +446,13 @@ class Game {
         this.dots[row][col] = null;
         this.dotsLeft -= 1;
         this.dotsEaten += 1;
-        play('chomp');
 
         if (kind === 'o') {
+            playSound('pellet');
             this.addScore(PELLET_POINTS);
             this.frightenGhosts();
         } else {
+            playSound('waka');
             this.addScore(DOT_POINTS);
         }
 
@@ -630,7 +627,7 @@ class Game {
             this.addTime(bonus);
             this.floatText(ghost.x, ghost.y + 0.9, `+${bonus}s`);
         }
-        play('chomp');
+        playSound('ghost');
     }
 
     addTime(seconds) {
@@ -663,7 +660,7 @@ class Game {
             this.addScore(this.fruit.points);
             this.burst(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.theme.pellet);
             this.floatText(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.fruit.points);
-            play('chomp');
+            playSound('fruit');
             this.fruit = null;
             this.fruitsEaten += 1;
             if (this.fruitsEaten >= CHALLENGES.fruits.perRun) {
@@ -695,7 +692,7 @@ class Game {
         this.lives -= 1;
         this.diedThisLevel = true;
         ui.setLives(this.lives);
-        play('death');
+        playSound('death');
         ui.vibrate([120, 60, 200]);
     }
 
@@ -721,7 +718,7 @@ class Game {
         if (this.level >= CHALLENGES.flawless.fromLevel && !this.diedThisLevel) {
             this.completeChallenge('flawless');
         }
-        play('victory');
+        playSound('victory');
     }
 
     // --- Effects -------------------------------------------------------------------

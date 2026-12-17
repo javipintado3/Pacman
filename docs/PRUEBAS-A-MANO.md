@@ -22,7 +22,7 @@ Lo que no se puede comprobar desde el navegador de pruebas automáticas. Se marc
 
 ## Para probar en el ordenador
 
-- [ ] Sonido: se oye al comer, al morir y al pasar de nivel
+- [ ] Sonido arcade: melodía al empezar, waka-waka al comer, sirena de fondo, cambio al comer una bola grande, fantasma, fruta, muerte y victoria
 - [ ] Volumen y Silenciar en Opciones
 - [ ] Pantalla completa: entrar y salir (también con Escape)
 - [ ] Comer fantasma y fruta jugando de verdad

@@ -6,6 +6,7 @@ import { ACTIONS, getBindings, keyLabel, resetControls, setKey } from './control
 import { createMenuScene } from './menu-scene.js';
 import { createMenuSceneHd } from './menu-scene-hd.js';
 import { GHOST_SKINS, PACMAN_SKINS, paintGhostSkin, paintPacmanSkin, readTheme } from './render.js';
+import { playSound } from './sound.js';
 import { getBest, getLastRun } from './records.js';
 import { bestLevel, isUnlocked, ruleOf } from './unlocks.js';
 
@@ -525,6 +526,8 @@ function bindOptions() {
         ui.options.volume = Number(volume.value) / 100;
         saveOptions();
     });
+    // A beep when you let go of the slider, so you hear the new volume.
+    volume.addEventListener('change', () => playSound('blip'));
 
     element('mute').addEventListener('click', () => {
         ui.options.muted = !ui.options.muted;
