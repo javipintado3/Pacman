@@ -17,7 +17,7 @@ const TEXTS = {
         'dir.right': 'Derecha',
         'dir.down': 'Abajo',
 
-        'menu.tagline': 'Devora el laberinto, huye de los fantasmas… y cuando menos lo esperen, ¡cázalos tú! ¿Cuántos niveles aguantas?',
+        'menu.tagline': 'Huye de los fantasmas… ¡y cázalos tú! ¿Cuántos niveles aguantas?',
         'menu.play': 'Jugar',
         'menu.options': 'Opciones',
         'menu.stats': 'Estadísticas',
@@ -198,7 +198,7 @@ const TEXTS = {
         'dir.right': 'Right',
         'dir.down': 'Down',
 
-        'menu.tagline': 'Devour the maze, outrun the ghosts… then turn the tables and hunt them down! How many levels can you survive?',
+        'menu.tagline': 'Outrun the ghosts… then hunt them down! How many levels can you survive?',
         'menu.play': 'Play',
         'menu.options': 'Options',
         'menu.stats': 'Stats',
