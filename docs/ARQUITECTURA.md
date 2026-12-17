@@ -18,6 +18,7 @@ Pacman/
 │   ├── mazes.js      El dibujo de cada mapa
 │   ├── controls.js   Teclas de cada acción y cómo cambiarlas
 │   ├── sound.js      Sonidos estilo arcade creados con Web Audio (sin ficheros de audio)
+│   ├── stats.js      Estadísticas de siempre y logros
 │   ├── pixel-sprites.js Sprites de píxeles (Pac-Man y fantasmas) para el menú y el estilo Bits
 │   ├── unlocks.js    Qué está desbloqueado (el nivel más alto alcanzado)
 │   ├── i18n.js       Textos en español e inglés (t('clave'))
@@ -116,8 +117,18 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 - **config.js:** `TILE` (tamaño de casilla), `MAZE` (mapa, se escribe la mitad izquierda y se espeja), posiciones de salida, `DIRS`, vidas, puntos, fruta, `MODE_SCHEDULE` (turnos esquina/persecución), `GHOST_SETUP` (fantasmas: salida, esquina, cuándo salen) y `levelSettings(nivel)` (velocidades y duración del susto por nivel).
 - **game.js:** `Game` (estados, actualización, dibujado), `moveEntity` (movimiento por cuadrícula), IA de fantasmas (`chooseGhostDirection`, `ghostTarget`), puntos y récord, vidas, fin de nivel, llamadas al sonido y teclado.
 - **render.js:** `readTheme` (lee los colores del CSS), `drawMaze`, `drawDots`, `PACMAN_SKINS` y `GHOST_SKINS` con `paintPacman` y `paintGhost`, `drawFruit`, partículas, textos flotantes y banners.
+- **stats.js:** contadores de estadísticas (`recordStat`, `getStat`) y lista de logros (`ACHIEVEMENTS`).
 - **sound.js:** sonidos estilo arcade creados con Web Audio: waka-waka al comer, power pellet, fantasma, fruta, melodías de inicio y victoria, muerte y una sirena de fondo que cambia con los fantasmas asustados.
 - **ui.js:** el objeto `ui` (marcador, overlay, tema, sonido, controles táctiles) y el selector de skins con sus vistas previas.
+
+## Estadísticas y logros (js/stats.js)
+
+- Pantalla **Estadísticas** (botón en el menú principal): partidas, tiempo jugado, puntos y fantasmas comidos, frutas, vidas perdidas, mejor nivel, mejor puntuación y mejor combo, y la lista de **logros** con barra de progreso.
+- `recordStat(nombre, cantidad)` suma al contador (o guarda el mejor valor si es de tipo `max`) y devuelve los logros que acaba de conseguir. En `game.js`, `game.count(nombre, cantidad)` lo llama y enseña el aviso "¡Logro: ...!".
+- Los contadores viven en memoria y se guardan 2 segundos después del último cambio y al salir de la página, así que comer un punto no escribe en localStorage cada vez.
+- **Añadir un contador:** ponerlo en `STAT_KINDS` (`sum` o `max`), llamarlo con `this.count(...)` donde ocurra y añadir su texto `stat.<nombre>` y su fila en `STAT_ORDER` de `ui.js`.
+- **Añadir un logro:** una línea en `ACHIEVEMENTS` (`id`, contador y objetivo) y sus textos `ach.<id>.name` y `ach.<id>.text` (con `{n}` para el objetivo) en `i18n.js`.
+- Borrar progreso también borra las estadísticas (`pacman-stats`).
 
 ## Sonido (js/sound.js)
 
@@ -155,6 +166,7 @@ No hay ficheros de audio: los sonidos se **fabrican en el momento** con la Web A
 | `pacman-style` | Estilo elegido (Bits o HD) |
 | `pacman-lang` | Idioma |
 | `pacman-unlocks` | Nivel más alto alcanzado (desbloquea estilos) |
+| `pacman-stats` | Estadísticas de siempre y logros conseguidos |
 | `pacman-theme` | Tema claro u oscuro (si no existe, el del sistema) |
 
 ## Dónde tocar según lo que se quiera añadir

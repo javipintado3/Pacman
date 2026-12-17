@@ -24,6 +24,7 @@ import {
 } from './config.js';
 import { t } from './i18n.js';
 import { actionFor } from './controls.js';
+import { recordStat } from './stats.js';
 import { completeChallenge, recordLevel } from './unlocks.js';
 import { getBest, getLastRun, setBest, setLastRun } from './records.js';
 import * as view from './render.js';
@@ -128,6 +129,14 @@ class Game {
         this.startLevel();
     }
 
+    // Counts something for the statistics and announces the achievements it earned.
+    count(name, amount = 1) {
+        const earned = recordStat(name, amount);
+        if (earned.length > 0) {
+            ui.toast(earned.map((id) => t('achievement.earned', { name: t(`ach.${id}.name`) })).join(' · '));
+        }
+    }
+
     // Shows one toast for everything that was just unlocked.
     announce(unlocked) {
         const messages = unlocked.map(({ kind, id }) =>
@@ -164,6 +173,7 @@ class Game {
         this.refreshHud();
 
         this.announce(recordLevel(this.level, this.run.mode));
+        this.count('topLevel', this.level);
     }
 
     // Used at the start of a level and after losing a life: the dots stay as they are.
@@ -206,6 +216,7 @@ class Game {
         this.newGame();
         ui.hideOverlay();
         playSound('start');
+        this.count('games');
     }
 
     // The quiet loop under the game: siren, scared ghosts or eyes going home. Silent when not playing.
@@ -306,6 +317,7 @@ class Game {
                 this.status = 'playing';
             }
         } else if (this.status === 'playing') {
+            this.count('seconds', seconds);
             this.tick(seconds);
         } else if (this.status === 'dying') {
             this.statusTimer -= ms;
@@ -446,6 +458,7 @@ class Game {
         this.dots[row][col] = null;
         this.dotsLeft -= 1;
         this.dotsEaten += 1;
+        this.count('dots');
 
         if (kind === 'o') {
             playSound('pellet');
@@ -615,6 +628,8 @@ class Game {
         const points = GHOST_POINTS[Math.min(this.ghostChain, GHOST_POINTS.length - 1)];
         ui.vibrate(40);
         this.ghostChain += 1;
+        this.count('ghosts');
+        this.count('combo', this.ghostChain);
         if (this.ghostChain >= CHALLENGES.combo.ghostsAtOnce) {
             this.completeChallenge('combo');
         }
@@ -661,6 +676,7 @@ class Game {
             this.burst(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.theme.pellet);
             this.floatText(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.fruit.points);
             playSound('fruit');
+            this.count('fruits');
             this.fruit = null;
             this.fruitsEaten += 1;
             if (this.fruitsEaten >= CHALLENGES.fruits.perRun) {
@@ -674,6 +690,7 @@ class Game {
     addScore(points) {
         this.score += points * this.mode.scoreScale;
         ui.setScore(this.score);
+        this.count('topScore', this.score);
         if (this.score >= CHALLENGES.score.points) {
             this.completeChallenge('score');
         }
@@ -690,6 +707,7 @@ class Game {
         this.status = 'dying';
         this.statusTimer = DYING_MS;
         this.lives -= 1;
+        this.count('deaths');
         this.diedThisLevel = true;
         ui.setLives(this.lives);
         playSound('death');

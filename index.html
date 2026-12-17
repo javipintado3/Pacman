@@ -63,6 +63,7 @@
                         <canvas class="menu-scene" id="menu-scene" aria-hidden="true"></canvas>
                         <button class="button button--retro button--retro-main" id="menu-play" type="button" data-i18n="menu.play"></button>
                         <button class="button button--retro" id="menu-options" type="button" data-i18n="menu.options"></button>
+                        <button class="button button--retro" id="menu-stats" type="button" data-i18n="menu.stats"></button>
                         <button class="last-run" id="menu-last" type="button" hidden></button>
                     </section>
 
@@ -133,6 +134,15 @@
 
                         <button class="button button--soft" id="reset-progress" type="button"></button>
 
+                        <button class="button button--soft" data-back type="button" data-i18n="back"></button>
+                    </section>
+
+                    <!-- Statistics and achievements -->
+                    <section class="screen" data-screen="stats" hidden>
+                        <h2 class="screen__title" data-i18n="stats.title"></h2>
+                        <dl class="stats-grid" id="stats-grid"></dl>
+                        <h3 class="screen__subtitle" id="achievements-title"></h3>
+                        <ul class="achievements" id="achievements"></ul>
                         <button class="button button--soft" data-back type="button" data-i18n="back"></button>
                     </section>
 
