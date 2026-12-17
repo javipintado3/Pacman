@@ -18,7 +18,9 @@ Pacman/
 │   ├── unlocks.js    Qué está desbloqueado (el nivel más alto alcanzado)
 │   ├── i18n.js       Textos en español e inglés (t('clave'))
 │   └── records.js    Récords por estilo y modo, y última partida
-├── assets/           icono (el sonido se genera en js/sound.js, sin ficheros de audio)
+├── assets/           iconos (el sonido se genera en js/sound.js, sin ficheros de audio)
+├── manifest.webmanifest  Datos para instalar el juego como app (PWA)
+├── sw.js             Service worker: guarda el juego para abrirlo sin conexión
 └── docs/screenshots/ Capturas del README
 ```
 
