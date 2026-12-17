@@ -14,11 +14,15 @@ Pacman/
 │   ├── render.js     Pintor: dibuja todo en el canvas, incluidas las skins
 │   ├── ui.js         La página alrededor: marcador, pantallas del menú, opciones, skins, controles táctiles
 │   ├── menu-scene.js Animación del menú en píxeles: Pac-Man come puntos, la bola de poder y persigue a los fantasmas
+│   ├── menu-scene-hd.js Animación del menú para el estilo HD (con la skin elegida)
+│   ├── mazes.js      El dibujo de cada mapa
+│   ├── controls.js   Teclas de cada acción y cómo cambiarlas
+│   ├── sound.js      Sonidos estilo arcade creados con Web Audio (sin ficheros de audio)
 │   ├── pixel-sprites.js Sprites de píxeles (Pac-Man y fantasmas) para el menú y el estilo Bits
 │   ├── unlocks.js    Qué está desbloqueado (el nivel más alto alcanzado)
 │   ├── i18n.js       Textos en español e inglés (t('clave'))
 │   └── records.js    Récords por estilo y modo, y última partida
-├── assets/           iconos (el sonido se genera en js/sound.js, sin ficheros de audio)
+├── assets/           Iconos: favicon (SVG transparente) e iconos de la app (PNG 192 y 512, y para iOS)
 ├── manifest.webmanifest  Datos para instalar el juego como app (PWA)
 ├── sw.js             Service worker: guarda el juego para abrirlo sin conexión
 └── docs/screenshots/ Capturas del README
@@ -31,13 +35,14 @@ Regla de oro: `config.js` guarda **datos**, `game.js` las **reglas**, `render.js
 ```
 index.html ──carga──> game.js ──usa──> config.js (datos)
                          │──usa──> render.js (dibujar en el canvas)
+                         │──usa──> sound.js (efectos y sirena de fondo)
                          └──usa──> ui.js (marcador, menú, avisos)
                                       └─usa─> render.js (vistas previas de skins)
 ```
 
 ## La pantalla (index.html)
 
-1. **Cabecera:** título, botón Tema, botón Sonido.
+1. **Cabecera:** título y el interruptor de estilo (Bits / HD). El tema y el sonido están en Opciones.
 2. **Marcador:** Puntos, Récord, Nivel, Vidas.
 3. **Tablero:** el `<canvas>` y encima el **menú (overlay)**.
 4. **Flechas táctiles**, que solo aparecen en móvil.
@@ -109,10 +114,33 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 ## Qué hay en cada archivo de js/
 
 - **config.js:** `TILE` (tamaño de casilla), `MAZE` (mapa, se escribe la mitad izquierda y se espeja), posiciones de salida, `DIRS`, vidas, puntos, fruta, `MODE_SCHEDULE` (turnos esquina/persecución), `GHOST_SETUP` (fantasmas: salida, esquina, cuándo salen) y `levelSettings(nivel)` (velocidades y duración del susto por nivel).
-- **game.js:** `Game` (estados, actualización, dibujado), `moveEntity` (movimiento por cuadrícula), IA de fantasmas (`chooseGhostDirection`, `ghostTarget`), puntos y récord, vidas, fin de nivel, sonidos y teclado.
+- **game.js:** `Game` (estados, actualización, dibujado), `moveEntity` (movimiento por cuadrícula), IA de fantasmas (`chooseGhostDirection`, `ghostTarget`), puntos y récord, vidas, fin de nivel, llamadas al sonido y teclado.
 - **render.js:** `readTheme` (lee los colores del CSS), `drawMaze`, `drawDots`, `PACMAN_SKINS` y `GHOST_SKINS` con `paintPacman` y `paintGhost`, `drawFruit`, partículas, textos flotantes y banners.
 - **sound.js:** sonidos estilo arcade creados con Web Audio: waka-waka al comer, power pellet, fantasma, fruta, melodías de inicio y victoria, muerte y una sirena de fondo que cambia con los fantasmas asustados.
 - **ui.js:** el objeto `ui` (marcador, overlay, tema, sonido, controles táctiles) y el selector de skins con sus vistas previas.
+
+## Sonido (js/sound.js)
+
+No hay ficheros de audio: los sonidos se **fabrican en el momento** con la Web Audio API (osciladores con forma de onda cuadrada o triangular, como las recreativas antiguas).
+
+- `playSound(nombre)` toca un efecto suelto. Los nombres son `waka` (comer punto, alterna dos tonos), `pellet`, `ghost`, `fruit`, `start` (melodía antes de jugar), `death`, `victory` y `blip` (pitido al mover el volumen).
+- `setAmbience(tipo, tensión)` controla la **sirena de fondo**, un único oscilador que ondula: `siren` (sube de tono al vaciarse el mapa), `scared` (fantasmas asustados), `eyes` (algún fantasma vuelve a casa) o `null` (silencio). `game.updateAmbience()` lo llama en cada fotograma, y calla en pausa y fuera de partida.
+- Volumen y silencio salen de `ui.options`. El navegador solo deja sonar tras un gesto del usuario, por eso el contexto de audio se crea al primer sonido.
+- Para **cambiar cómo suena algo**: sus notas y volúmenes están en el objeto `EFFECTS` y en `AMBIENCES`. Para una melodía nueva, `melody([[frecuencia, segundos], ...])`.
+
+## App instalable y sin conexión (PWA)
+
+- `manifest.webmanifest`: nombre, colores e iconos para instalar el juego como app (Android: menú ⋮ → Instalar app; iPhone: Compartir → Añadir a pantalla de inicio).
+- `sw.js` (service worker): guarda en el dispositivo todos los ficheros del juego y las fuentes de Google, y los sirve desde ahí aunque no haya conexión. Al mismo tiempo los refresca en segundo plano, así que una versión nueva llega **en la siguiente visita**.
+- **Al añadir o renombrar un fichero** (un .js nuevo, una imagen...), hay que ponerlo en la lista `SHELL` de `sw.js` y subir `CACHE_VERSION`; si no, no funcionará sin conexión.
+- Los iconos de la app son PNG con fondo negro (para que se vean bien en cualquier pantalla de inicio). El favicon de la pestaña es un SVG **transparente**; su dirección lleva `?v=2` porque los navegadores guardan los iconos de pestaña con mucha insistencia: si se cambia el dibujo, subir ese número.
+
+## Publicar y trabajar con el repo
+
+- La web está en **https://javipintado3.github.io/Pacman/** (GitHub Pages, rama `main`). Cada merge a `main` la actualiza sola en uno o dos minutos; no hay que desplegar nada.
+- Flujo: una rama por cambio (`feat/...`, `fix/...`, `docs/...`) → Pull Request → merge con **merge commit** (no squash). Títulos y commits en inglés, descripción de la PR en español.
+- El repo es de la cuenta personal `javipintado3`. Si `gh` está con la cuenta de Viafirma, usar la otra solo para el comando: `GH_TOKEN=$(gh auth token --user javipintado3) gh pr create ...`.
+- Para probar en local basta un servidor estático en la carpeta (por ejemplo `py -3 -m http.server 8765`); abrir `index.html` directamente no sirve porque los módulos JS necesitan servidor.
 
 ## Lo que se guarda en el navegador (localStorage)
 
@@ -121,7 +149,9 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 | `pacman-best-scores` | Récord por estilo y modo (`pacman-best-score`, el antiguo, se migra a HD · Clásico) |
 | `pacman-last-run` | Último estilo y modo jugados |
 | `pacman-skins` | Skin elegida de Pac-Man y de fantasmas |
-| `pacman-options` | Volumen, silencio y efectos |
+| `pacman-options` | Volumen, silencio, efectos, flechas táctiles, sensibilidad al deslizar y vibración |
+| `pacman-controls` | Teclas personalizadas |
+| `pacman-style` | Estilo elegido (Bits o HD) |
 | `pacman-lang` | Idioma |
 | `pacman-unlocks` | Nivel más alto alcanzado (desbloquea estilos) |
 | `pacman-theme` | Tema claro u oscuro (si no existe, el del sistema) |
