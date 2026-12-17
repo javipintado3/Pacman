@@ -367,6 +367,22 @@ export function paintPacmanSkin(ctx, theme, skinKey, cx, cy, radius, facing, mou
     paintPacman(ctx, theme, skinKey, cx, cy, radius, facing, mouth);
 }
 
+// A small number over a Pac-Man, to tell player 1 from player 2 when both play at once.
+export function drawPlayerTag(ctx, theme, pacman, label) {
+    const cx = (pacman.x + 0.5) * TILE;
+    const cy = (pacman.y + 0.5) * TILE - TILE * 0.95;
+    ctx.save();
+    ctx.font = `900 ${Math.round(TILE * 0.62)}px "Nunito", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+    ctx.strokeText(`J${label}`, cx, cy);
+    ctx.fillStyle = label === '1' ? theme.pacman ?? '#ffe600' : '#ff8bd0';
+    ctx.fillText(`J${label}`, cx, cy);
+    ctx.restore();
+}
+
 export function drawPacman(ctx, theme, skinKey, pacman, time, dying) {
     const cx = (pacman.x + 0.5) * TILE;
     const cy = (pacman.y + 0.5) * TILE;

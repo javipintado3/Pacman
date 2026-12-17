@@ -37,6 +37,13 @@ export const getBindings = () => bindings;
 // The action a key triggers, or null.
 export const actionFor = (code) => ACTIONS.find((action) => bindings[action].includes(code)) ?? null;
 
+// Which of the two slots of its action a key is in (0 or 1), or -1. In the two-player game at once,
+// player 1 uses the first slot of every action (arrows) and player 2 the second (W A S D).
+export const slotFor = (code) => {
+    const action = actionFor(code);
+    return action ? bindings[action].indexOf(code) : -1;
+};
+
 // Gives `code` to one slot of an action. If another slot had that key, it is left empty.
 export function setKey(action, slot, code) {
     for (const other of ACTIONS) {
