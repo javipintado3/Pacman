@@ -967,7 +967,7 @@ class Game {
             view.drawPacman(ctx, theme, this.skinOfPlayer(index), pacman, this.time, dyingProgress);
         });
         if (this.together) {
-            this.pacmen.forEach((pacman, index) => view.drawPlayerTag(ctx, theme, pacman, `${index + 1}`));
+            this.pacmen.forEach((pacman, index) => view.drawPlayerTag(ctx, theme, pacman, t('hud.versus', { n: index + 1 }), index === 0));
         }
 
         view.drawParticles(ctx, this.particles);

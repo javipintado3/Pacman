@@ -367,8 +367,8 @@ export function paintPacmanSkin(ctx, theme, skinKey, cx, cy, radius, facing, mou
     paintPacman(ctx, theme, skinKey, cx, cy, radius, facing, mouth);
 }
 
-// A small number over a Pac-Man, to tell player 1 from player 2 when both play at once.
-export function drawPlayerTag(ctx, theme, pacman, label) {
+// A small tag (J1 / P1...) over a Pac-Man, to tell player 1 from player 2 when both play at once.
+export function drawPlayerTag(ctx, theme, pacman, text, isFirstPlayer) {
     const cx = (pacman.x + 0.5) * TILE;
     const cy = (pacman.y + 0.5) * TILE - TILE * 0.95;
     ctx.save();
@@ -377,9 +377,9 @@ export function drawPlayerTag(ctx, theme, pacman, label) {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.strokeText(`J${label}`, cx, cy);
-    ctx.fillStyle = label === '1' ? theme.pacman ?? '#ffe600' : '#ff8bd0';
-    ctx.fillText(`J${label}`, cx, cy);
+    ctx.strokeText(text, cx, cy);
+    ctx.fillStyle = isFirstPlayer ? theme.pacman ?? '#ffe600' : '#ff8bd0';
+    ctx.fillText(text, cx, cy);
     ctx.restore();
 }
 
