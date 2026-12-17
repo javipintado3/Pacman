@@ -121,6 +121,16 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 - **sound.js:** sonidos estilo arcade creados con Web Audio: waka-waka al comer, power pellet, fantasma, fruta, melodías de inicio y victoria, muerte y una sirena de fondo que cambia con los fantasmas asustados.
 - **ui.js:** el objeto `ui` (marcador, overlay, tema, sonido, controles táctiles) y el selector de skins con sus vistas previas.
 
+## Dos jugadores (por turnos)
+
+En la pantalla de modo, el selector **Jugadores** (1 o 2) se guarda en `ui.options.players` y la partida arranca con `run.players` (también lo recuerda el botón de "última partida", `records.js`). Funciona con los cuatro modos.
+
+- **Cómo se juega:** como en las recreativas, se turnan en la misma pantalla. Cada jugador tiene **sus vidas, su nivel, su tablero (puntos que quedan) y su puntuación**; cada vez que uno pierde una vida pasa el turno al otro. Si uno se queda sin vidas (o sin tiempo en Contrarreloj), el otro sigue solo hasta que acabe. Al final sale quién gana.
+- **En el código (`game.js`):** `this.score`, `this.lives`, `this.level`... siempre son los del jugador en turno (`this.current`, 0 o 1). El que espera está guardado en `this.profiles`. `switchPlayer()` guarda al actual con `snapshot()`, carga al otro y arranca con "Jugador N". `afterDeath()` y `timeUp()` deciden si toca cambiar o si se acabó (`otherPlayerHasLives()`).
+- **Marcador:** en 2 jugadores las casillas Puntos y Récord pasan a ser **J1** y **J2** y la del jugador en turno se resalta (`ui.setVersus`, `game.showScores`). Con `ui.setVersus(null)` vuelve a lo normal.
+- Si se añade algo nuevo que sea **por jugador** (un contador de la partida, un bonus...), hay que meterlo en `snapshot()` y en `freshProfile()`.
+- Es por turnos y no a la vez a propósito: funciona igual con teclado y con móvil, sin repartir teclas.
+
 ## Estadísticas y logros (js/stats.js)
 
 - Pantalla **Estadísticas** (botón en el menú principal): partidas, tiempo jugado, puntos y fantasmas comidos, frutas, vidas perdidas, mejor nivel, mejor puntuación y mejor combo, y la lista de **logros** con barra de progreso.

@@ -1308,3 +1308,14 @@ body {
 :root[data-style="bits"] .achievement progress {
     border-radius: 0;
 }
+
+/* Two players */
+
+:root[data-style] .stats .stat.stat--active {
+    border-color: var(--pacman);
+    box-shadow: 0 0 0 2px var(--pacman);
+}
+
+.option--players {
+    width: 100%;
+}

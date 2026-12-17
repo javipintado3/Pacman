@@ -126,7 +126,81 @@ class Game {
         this.lives = this.mode.lives;
         this.timeLeftMs = this.mode.timer ? this.mode.timer.startSeconds * 1000 : null;
         this.fruitsEaten = 0;
+        this.current = 0;
+        // Two players take turns: the one who is not playing waits here with their own score, lives and board.
+        this.profiles = this.twoPlayers ? [null, this.freshProfile()] : [];
         this.startLevel();
+    }
+
+    // --- Two players ---------------------------------------------------------------
+
+    get twoPlayers() {
+        return this.run.players === 2;
+    }
+
+    freshProfile() {
+        return {
+            score: 0,
+            lives: this.mode.lives,
+            level: 1,
+            timeLeftMs: this.mode.timer ? this.mode.timer.startSeconds * 1000 : null,
+            fruitsEaten: 0,
+            board: null,
+        };
+    }
+
+    // Everything that belongs to the player in turn, so it can be put back later.
+    snapshot() {
+        const { score, lives, level, timeLeftMs, fruitsEaten, dots, dotsLeft, totalDots, fruitAtDots, dotsEaten, fruitsShown, diedThisLevel } = this;
+        return { score, lives, level, timeLeftMs, fruitsEaten, board: { dots, dotsLeft, totalDots, fruitAtDots, dotsEaten, fruitsShown, diedThisLevel } };
+    }
+
+    // Passes the turn to the other player: saves this one, loads the other and starts with "ready".
+    switchPlayer() {
+        this.profiles[this.current] = this.snapshot();
+        this.current = 1 - this.current;
+        const { board, ...own } = this.profiles[this.current];
+        Object.assign(this, own);
+        if (board === null) {
+            this.startLevel();
+            return;
+        }
+        this.loadMaze();
+        Object.assign(this, board);
+        this.fruit = null;
+        this.resetPositions();
+        this.refreshHud();
+    }
+
+    otherPlayerHasLives() {
+        return this.twoPlayers && this.profiles[1 - this.current].lives > 0;
+    }
+
+    scores() {
+        return [0, 1].map((player) => (player === this.current ? this.score : this.profiles[player].score));
+    }
+
+    // The score cells of the top bar: Score and Best, or one score per player.
+    showScores() {
+        if (this.twoPlayers) {
+            ui.setVersus(this.scores(), this.current);
+        } else {
+            ui.setVersus(null);
+            ui.setScore(this.score);
+            ui.setBest(this.best);
+        }
+    }
+
+    // The end of a two-player game: who won, and both scores.
+    versusMessage() {
+        const [first, second] = this.scores();
+        return {
+            title: first === second ? t('over.draw') : t('over.winner', { n: first > second ? 1 : 2 }),
+            text: t('over.versus', { a: first, b: second }),
+            primary: t('over.retry'),
+            action: 'restart',
+            lose: false,
+        };
     }
 
     // Counts something for the statistics and announces the achievements it earned.
@@ -152,16 +226,21 @@ class Game {
         this.announce(completeChallenge(id, this.run.mode));
     }
 
-    startLevel() {
+    // The maze and the rules of the current level (also used to bring back a player's saved board).
+    loadMaze() {
         this.maze = mazeFor(this.run.style, this.run.mode, this.level);
         this.canvas.width = this.maze.cols * TILE;
         this.canvas.height = this.maze.rowCount * TILE;
         // A smaller maze is shown smaller, so every maze has tiles of the same size on screen.
         this.canvas.style.setProperty('--maze-w', `${(this.maze.cols / MAX_COLS) * 100}%`);
         this.canvas.style.setProperty('--maze-h', `${(this.maze.rowCount / MAX_ROWS) * 100}%`);
-        this.diedThisLevel = false;
         this.settings = levelSettings(this.level);
         this.settings.ghostSpeed *= this.mode.ghostSpeedScale;
+    }
+
+    startLevel() {
+        this.loadMaze();
+        this.diedThisLevel = false;
         this.dots = this.maze.rows.map((line) => line.split('').map((char) => (char === '.' || char === 'o' ? char : null)));
         this.dotsLeft = this.dots.flat().filter(Boolean).length;
         this.totalDots = this.dotsLeft;
@@ -240,7 +319,7 @@ class Game {
     // The style button of the top bar: in the menus it only changes the look; in a game it starts a new one.
     switchStyle(style) {
         if (this.isPlaying()) {
-            this.start({ style, mode: this.run.mode });
+            this.start({ style, mode: this.run.mode, players: this.run.players });
         } else {
             ui.setStyle(style);
         }
@@ -255,8 +334,7 @@ class Game {
     }
 
     refreshHud() {
-        ui.setScore(this.score);
-        ui.setBest(this.best);
+        this.showScores();
         ui.setLevel(this.level);
         ui.setLives(this.lives);
         ui.setTime(this.timeLeftMs);
@@ -655,14 +733,26 @@ class Game {
     timeUp() {
         this.timeLeftMs = 0;
         ui.setTime(0);
+        if (this.twoPlayers) {
+            // Out of time means out of the game for this player; the other one carries on if they can.
+            this.lives = 0;
+            if (this.otherPlayerHasLives()) {
+                this.switchPlayer();
+                return;
+            }
+        }
         this.status = 'over';
-        ui.showMessage({
-            title: t('over.title'),
-            text: t('over.timeUp', { level: this.level, score: this.score }),
-            primary: t('over.retry'),
-            action: 'restart',
-            lose: true,
-        });
+        ui.showMessage(
+            this.twoPlayers
+                ? this.versusMessage()
+                : {
+                      title: t('over.title'),
+                      text: t('over.timeUp', { level: this.level, score: this.score }),
+                      primary: t('over.retry'),
+                      action: 'restart',
+                      lose: true,
+                  },
+        );
     }
 
     updateFruit(ms) {
@@ -689,7 +779,6 @@ class Game {
 
     addScore(points) {
         this.score += points * this.mode.scoreScale;
-        ui.setScore(this.score);
         this.count('topScore', this.score);
         if (this.score >= CHALLENGES.score.points) {
             this.completeChallenge('score');
@@ -697,8 +786,8 @@ class Game {
         if (this.score > this.best) {
             this.best = this.score;
             setBest(this.run.style, this.run.mode, this.best);
-            ui.setBest(this.best);
         }
+        this.showScores();
     }
 
     // --- Life cycle ----------------------------------------------------------------
@@ -715,18 +804,26 @@ class Game {
     }
 
     afterDeath() {
+        if (this.otherPlayerHasLives()) {
+            this.switchPlayer();
+            return;
+        }
         if (this.lives > 0) {
             this.resetPositions();
             return;
         }
         this.status = 'over';
-        ui.showMessage({
-            title: t('over.title'),
-            text: t('over.text', { level: this.level, score: this.score }),
-            primary: t('over.retry'),
-            action: 'restart',
-            lose: true,
-        });
+        ui.showMessage(
+            this.twoPlayers
+                ? this.versusMessage()
+                : {
+                      title: t('over.title'),
+                      text: t('over.text', { level: this.level, score: this.score }),
+                      primary: t('over.retry'),
+                      action: 'restart',
+                      lose: true,
+                  },
+        );
     }
 
     clearLevel() {
@@ -790,7 +887,7 @@ class Game {
         view.drawFloatingTexts(ctx, theme, this.floatingTexts);
 
         if (this.status === 'ready') {
-            view.drawBanner(ctx, this.maze, theme, t('banner.ready'));
+            view.drawBanner(ctx, this.maze, theme, this.twoPlayers ? t('banner.player', { n: this.current + 1 }) : t('banner.ready'));
         } else if (isClearing) {
             view.drawBanner(ctx, this.maze, theme, t('banner.level', { n: this.level + 1 }));
         }
