@@ -18,7 +18,7 @@ Pacman/
 │   ├── unlocks.js    Qué está desbloqueado (el nivel más alto alcanzado)
 │   ├── i18n.js       Textos en español e inglés (t('clave'))
 │   └── records.js    Récords por estilo y modo, y última partida
-├── assets/           3 sonidos (comer, morir, victoria)
+├── assets/           icono (el sonido se genera en js/sound.js, sin ficheros de audio)
 └── docs/screenshots/ Capturas del README
 ```
 
@@ -109,6 +109,7 @@ Movimiento: todo va **por cuadrícula** y solo se decide la dirección cuando la
 - **config.js:** `TILE` (tamaño de casilla), `MAZE` (mapa, se escribe la mitad izquierda y se espeja), posiciones de salida, `DIRS`, vidas, puntos, fruta, `MODE_SCHEDULE` (turnos esquina/persecución), `GHOST_SETUP` (fantasmas: salida, esquina, cuándo salen) y `levelSettings(nivel)` (velocidades y duración del susto por nivel).
 - **game.js:** `Game` (estados, actualización, dibujado), `moveEntity` (movimiento por cuadrícula), IA de fantasmas (`chooseGhostDirection`, `ghostTarget`), puntos y récord, vidas, fin de nivel, sonidos y teclado.
 - **render.js:** `readTheme` (lee los colores del CSS), `drawMaze`, `drawDots`, `PACMAN_SKINS` y `GHOST_SKINS` con `paintPacman` y `paintGhost`, `drawFruit`, partículas, textos flotantes y banners.
+- **sound.js:** sonidos estilo arcade creados con Web Audio: waka-waka al comer, power pellet, fantasma, fruta, melodías de inicio y victoria, muerte y una sirena de fondo que cambia con los fantasmas asustados.
 - **ui.js:** el objeto `ui` (marcador, overlay, tema, sonido, controles táctiles) y el selector de skins con sus vistas previas.
 
 ## Lo que se guarda en el navegador (localStorage)
