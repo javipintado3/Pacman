@@ -86,6 +86,7 @@ const TEXTS = {
         'options.theme': 'Tema',
         'options.effects': 'Efectos',
         'options.fullscreen': 'Pantalla completa',
+        'options.install': 'Instalar como app',
         'options.arrows': 'Flechas táctiles',
         'options.swipe': 'Sensibilidad al deslizar',
         'options.vibration': 'Vibración',
@@ -101,6 +102,8 @@ const TEXTS = {
         'theme.dark': 'Oscuro',
         'effects.full': 'Completos',
         'effects.reduced': 'Reducidos',
+        'install.button': 'Instalar',
+        'install.ios': 'Compartir → Añadir a inicio',
         'fullscreen.enter': 'Activar',
         'fullscreen.exit': 'Salir',
 
@@ -196,6 +199,7 @@ const TEXTS = {
         'options.theme': 'Theme',
         'options.effects': 'Effects',
         'options.fullscreen': 'Fullscreen',
+        'options.install': 'Install as an app',
         'options.arrows': 'On-screen arrows',
         'options.swipe': 'Swipe sensitivity',
         'options.vibration': 'Vibration',
@@ -211,6 +215,8 @@ const TEXTS = {
         'theme.dark': 'Dark',
         'effects.full': 'Full',
         'effects.reduced': 'Reduced',
+        'install.button': 'Install',
+        'install.ios': 'Share → Add to Home Screen',
         'fullscreen.enter': 'Turn on',
         'fullscreen.exit': 'Exit',
 
