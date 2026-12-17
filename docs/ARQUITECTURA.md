@@ -26,7 +26,8 @@ Pacman/
 ├── assets/           Iconos: favicon (SVG transparente) e iconos de la app (PNG 192 y 512, y para iOS)
 ├── manifest.webmanifest  Datos para instalar el juego como app (PWA)
 ├── sw.js             Service worker: guarda el juego para abrirlo sin conexión
-└── docs/screenshots/ Capturas del README
+├── docs/screenshots/ Capturas del README
+└── docs/box/         Carátula y contraportada (SVG) y el script que las dibuja
 ```
 
 Regla de oro: `config.js` guarda **datos**, `game.js` las **reglas**, `render.js` **dibuja** y `ui.js` maneja el **HTML**. Quien dibuja no decide nada, y quien decide no toca el HTML directamente.
@@ -164,9 +165,15 @@ No hay ficheros de audio: los sonidos se **fabrican en el momento** con la Web A
 - **Al añadir o renombrar un fichero** (un .js nuevo, una imagen...), hay que ponerlo en la lista `SHELL` de `sw.js` y subir `CACHE_VERSION`; si no, no funcionará sin conexión.
 - Los iconos de la app son PNG con fondo negro (para que se vean bien en cualquier pantalla de inicio). El favicon de la pestaña es un SVG **transparente**; su dirección lleva `?v=2` porque los navegadores guardan los iconos de pestaña con mucha insistencia: si se cambia el dibujo, subir ese número.
 
+## Carátula y manual (README)
+
+- La **carátula** y la **contraportada** son `docs/box/cover.svg` y `docs/box/back-cover.svg`, dibujadas por `docs/box/make-box-art.mjs` (`node docs/box/make-box-art.mjs` desde la raíz). Usa una fuente de píxeles hecha con cuadrados y los mismos sprites del juego (`pixel-sprites.js`), así que no depende de ninguna fuente instalada. Si cambia el juego (versión, modos, texto), se edita el script y se vuelve a ejecutar. La contraportada lleva incrustadas tres capturas de `docs/screenshots/`.
+- El **manual de instrucciones** está en el README, en español e inglés, dentro de dos bloques desplegables. Si cambian las reglas (puntos, fantasmas, modos, desbloqueos), hay que actualizarlo en los dos idiomas.
+
 ## Publicar y trabajar con el repo
 
 - La web está en **https://javipintado3.github.io/Pacman/** (GitHub Pages, rama `main`). Cada merge a `main` la actualiza sola en uno o dos minutos; no hay que desplegar nada.
+- **Sacar una versión:** actualizar la tabla de versiones del README y la versión de la contraportada (en `make-box-art.mjs`), mergear, y crear la etiqueta y la *release* en GitHub (`gh release create vX.Y.Z --target main`), con notas en español.
 - Flujo: una rama por cambio (`feat/...`, `fix/...`, `docs/...`) → Pull Request → merge con **merge commit** (no squash). Títulos y commits en inglés, descripción de la PR en español.
 - El repo es de la cuenta personal `javipintado3`. Si `gh` está con la cuenta de Viafirma, usar la otra solo para el comando: `GH_TOKEN=$(gh auth token --user javipintado3) gh pr create ...`.
 - Para probar en local basta un servidor estático en la carpeta (por ejemplo `py -3 -m http.server 8765`); abrir `index.html` directamente no sirve porque los módulos JS necesitan servidor.
