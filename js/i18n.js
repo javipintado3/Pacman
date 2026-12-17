@@ -21,6 +21,7 @@ const TEXTS = {
         'menu.play': 'Jugar',
         'menu.options': 'Opciones',
         'menu.stats': 'Estadísticas',
+        'menu.install': 'Instalar app',
         'stats.title': 'Estadísticas',
         'stat.games': 'Partidas',
         'stat.dots': 'Puntos comidos',
@@ -132,6 +133,7 @@ const TEXTS = {
         'effects.reduced': 'Reducidos',
         'install.button': 'Instalar',
         'install.ios': 'Compartir → Añadir a inicio',
+        'install.iosHelp': 'Toca el botón Compartir de Safari y elige «Añadir a pantalla de inicio».',
         'fullscreen.enter': 'Activar',
         'fullscreen.exit': 'Salir',
 
@@ -202,6 +204,7 @@ const TEXTS = {
         'menu.play': 'Play',
         'menu.options': 'Options',
         'menu.stats': 'Stats',
+        'menu.install': 'Install app',
         'stats.title': 'Stats',
         'stat.games': 'Games',
         'stat.dots': 'Dots eaten',
@@ -327,6 +330,7 @@ const TEXTS = {
         'effects.reduced': 'Reduced',
         'install.button': 'Install',
         'install.ios': 'Share → Add to Home Screen',
+        'install.iosHelp': 'Tap the Share button in Safari and choose “Add to Home Screen”.',
         'fullscreen.enter': 'Turn on',
         'fullscreen.exit': 'Exit',
 

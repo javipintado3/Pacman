@@ -678,32 +678,44 @@ function isInstalled() {
     return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 }
 
+const isIosDevice = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+// Shows or hides the install buttons (the one in the main menu and the one in Options): they are there when the
+// browser gave us an install prompt, or on an iPhone that has not installed the game yet.
+function updateInstallButtons() {
+    const available = !isInstalled() && (installPrompt !== null || isIosDevice());
+    element('install-row').hidden = !available;
+    element('menu-install').hidden = !available;
+}
+
+// Chrome and Edge install with their own prompt. An iPhone has none, so there we explain the steps by hand.
+async function runInstall() {
+    if (installPrompt) {
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        updateInstallButtons();
+    } else if (isIosDevice()) {
+        ui.toast(t('install.iosHelp'));
+    }
+}
+
 function bindInstall() {
-    const row = element('install-row');
-    const button = element('install');
-    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    row.hidden = isInstalled() || !isIos;
-    button.textContent = t(isIos ? 'install.ios' : 'install.button');
+    element('install').textContent = t(isIosDevice() && !installPrompt ? 'install.ios' : 'install.button');
+    updateInstallButtons();
 
     window.addEventListener('beforeinstallprompt', (event) => {
         event.preventDefault();
         installPrompt = event;
-        row.hidden = isInstalled();
-        button.textContent = t('install.button');
+        element('install').textContent = t('install.button');
+        updateInstallButtons();
     });
     window.addEventListener('appinstalled', () => {
         installPrompt = null;
-        row.hidden = true;
+        updateInstallButtons();
     });
-    button.addEventListener('click', async () => {
-        if (!installPrompt) {
-            return;
-        }
-        installPrompt.prompt();
-        await installPrompt.userChoice;
-        installPrompt = null;
-        row.hidden = true;
-    });
+    element('install').addEventListener('click', runInstall);
+    element('menu-install').addEventListener('click', runInstall);
 }
 
 // Makes the options screen show what is currently saved.

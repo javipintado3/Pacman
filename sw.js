@@ -1,7 +1,7 @@
 // Service worker: keeps the game on the device so it opens fast and works without a connection.
 // Bump CACHE_VERSION when the list of files below changes.
 
-const CACHE_VERSION = 'pacman-v2';
+const CACHE_VERSION = 'pacman-v3';
 const SHELL = [
     './',
     'index.html',
@@ -11,6 +11,7 @@ const SHELL = [
     'assets/icon-192.png',
     'assets/icon-512.png',
     'assets/apple-touch-icon.png',
+    'assets/fonts/press-start-2p.woff2',
     'js/config.js',
     'js/controls.js',
     'js/game.js',
