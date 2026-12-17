@@ -27,7 +27,8 @@ Pacman/
 ├── manifest.webmanifest  Datos para instalar el juego como app (PWA)
 ├── sw.js             Service worker: guarda el juego para abrirlo sin conexión
 ├── docs/screenshots/ Capturas del README
-└── docs/box/         Carátula y contraportada (SVG) y el script que las dibuja
+├── docs/box/         Carátula y contraportada (SVG) y el script que las dibuja
+└── docs/manual/      Manual de instrucciones: generador, PDFs (es/en), capturas y fuentes
 ```
 
 Regla de oro: `config.js` guarda **datos**, `game.js` las **reglas**, `render.js` **dibuja** y `ui.js` maneja el **HTML**. Quien dibuja no decide nada, y quien decide no toca el HTML directamente.
@@ -168,12 +169,19 @@ No hay ficheros de audio: los sonidos se **fabrican en el momento** con la Web A
 ## Carátula y manual (README)
 
 - La **carátula** y la **contraportada** son `docs/box/cover.svg` y `docs/box/back-cover.svg`, dibujadas por `docs/box/make-box-art.mjs` (`node docs/box/make-box-art.mjs` desde la raíz). Usa una fuente de píxeles hecha con cuadrados y los mismos sprites del juego (`pixel-sprites.js`), así que no depende de ninguna fuente instalada. Si cambia el juego (versión, modos, texto), se edita el script y se vuelve a ejecutar. La contraportada lleva incrustadas tres capturas de `docs/screenshots/`.
-- El **manual de instrucciones** está en el README, en español e inglés, dentro de dos bloques desplegables. Si cambian las reglas (puntos, fantasmas, modos, desbloqueos), hay que actualizarlo en los dos idiomas.
+- El **manual de instrucciones** es un PDF tipo manual antiguo (papel crema, letra de máquina de escribir, títulos de píxeles, carátula y contraportada como primera y última página), en español e inglés: `docs/manual/manual-es.pdf` y `manual-en.pdf`. Los textos están en el objeto `TEXTS` de `docs/manual/build-manual.mjs` (uno por idioma; el diseño es común). Para regenerarlo, desde la raíz:
+  1. `node docs/manual/build-manual.mjs` escribe `manual-es.html` y `manual-en.html`.
+  2. `node docs/manual/build-pdf.mjs` los convierte en PDF con Chrome o Edge sin ventana (si no los encuentra, indicar la ruta en la variable `CHROME_PATH`).
+  3. Las miniaturas del README (`preview-es.png`, `preview-en.png`) se hacen a partir de algunas páginas del PDF (con PyMuPDF).
+- Las páginas del manual son de 150 x 200 mm (así la carátula, que es 3:4, entra entera). Las fuentes (Press Start 2P y Special Elite, ambas con licencia libre) están en `docs/manual/fonts/` y van incrustadas en el HTML, por eso el PDF sale igual en cualquier ordenador.
+- Las capturas del manual están en `docs/manual/img/` (`es-*.png` y `en-*.png`), hechas con el juego en 300 x 520 px ampliado x1,5. Si cambia el aspecto de alguna pantalla, hay que rehacerlas, regenerar el manual y subir los PDF.
+- El README enseña el manual con capturas, enlaza los PDF y deja los textos en dos bloques desplegables (español e inglés). Si cambian las reglas (puntos, fantasmas, modos, desbloqueos), hay que actualizar **los dos bloques del README y el objeto `TEXTS`**.
+- La comparación con la **v1** (una curiosidad) va al final del README.
 
 ## Publicar y trabajar con el repo
 
 - La web está en **https://javipintado3.github.io/Pacman/** (GitHub Pages, rama `main`). Cada merge a `main` la actualiza sola en uno o dos minutos; no hay que desplegar nada.
-- **Sacar una versión:** actualizar la tabla de versiones del README y la versión de la contraportada (en `make-box-art.mjs`), mergear, y crear la etiqueta y la *release* en GitHub (`gh release create vX.Y.Z --target main`), con notas en español.
+- **Sacar una versión:** actualizar la tabla de versiones del README y la versión de la contraportada (en `make-box-art.mjs`), regenerar la carátula y el manual (los dos pasos de arriba), mergear, y crear la etiqueta y la *release* en GitHub (`gh release create vX.Y.Z --target main`), con notas en español.
 - Flujo: una rama por cambio (`feat/...`, `fix/...`, `docs/...`) → Pull Request → merge con **merge commit** (no squash). Títulos y commits en inglés, descripción de la PR en español.
 - El repo es de la cuenta personal `javipintado3`. Si `gh` está con la cuenta de Viafirma, usar la otra solo para el comando: `GH_TOKEN=$(gh auth token --user javipintado3) gh pr create ...`.
 - Para probar en local basta un servidor estático en la carpeta (por ejemplo `py -3 -m http.server 8765`); abrir `index.html` directamente no sirve porque los módulos JS necesitan servidor.
