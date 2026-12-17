@@ -198,9 +198,10 @@ class Game {
 
     // The score cells of the top bar: Score and Best, or one score per player.
     showScores() {
-        if (this.together) {
+        const isShowingGame = this.status !== 'idle';
+        if (this.together && isShowingGame) {
             ui.setVersus(this.scores(), -1);
-        } else if (this.twoPlayers) {
+        } else if (this.twoPlayers && isShowingGame) {
             ui.setVersus(this.scores(), this.current);
         } else {
             ui.setVersus(null);
@@ -380,6 +381,7 @@ class Game {
         this.paused = false;
         this.newGame();
         this.status = 'idle';
+        this.refreshHud();
         ui.showScreen('menu');
     }
 
