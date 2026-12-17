@@ -1,3 +1,10 @@
+/* The pixel font comes with the game (not from Google), so the logo looks right even offline. */
+@font-face {
+    font-family: "Press Start 2P";
+    src: url("assets/fonts/press-start-2p.woff2") format("woff2");
+    font-display: swap;
+}
+
 /* Light theme by default, dark when the system asks for it or the user picks it. */
 :root {
     --is-dark: 0;
@@ -574,6 +581,8 @@ body {
 /* Main menu: old arcade look (black, pixel font, hard shadows, no smoothing) */
 
 .overlay--menu {
+    /* From the top, not centred: when the menu is taller than the screen, centring cut the logo off and it could not be scrolled to. The card centres itself with its auto margin when there is room. */
+    align-items: flex-start;
     padding: 0;
     overflow: hidden;
     background: #000;
@@ -615,8 +624,13 @@ body {
     gap: 18px;
 }
 
+.button--install[hidden] {
+    display: none;
+}
+
 .overlay__title--menu {
     margin: 0 0 6px;
+    padding: 6px 8px 10px;
     color: var(--arcade-yellow);
     font-family: "Press Start 2P", "Courier New", monospace;
     font-size: clamp(30px, 9.5vw, 62px);
