@@ -23,7 +23,7 @@ import {
     mazeFor,
 } from './config.js';
 import { t } from './i18n.js';
-import { actionFor } from './controls.js';
+import { actionFor, getBindings, keyLabel, slotFor } from './controls.js';
 import { recordStat } from './stats.js';
 import { completeChallenge, recordLevel } from './unlocks.js';
 import { getBest, getLastRun, setBest, setLastRun } from './records.js';
@@ -35,6 +35,9 @@ const DEFAULT_RUN = { style: 'bits', mode: 'classic' };
 const CATCH_DISTANCE = 0.55;
 const TURN_MEMORY_SECONDS = 0.7;
 const MAX_FRAME_SECONDS = 0.05;
+// Two players at once make the game harder (faster ghosts) and every point worth more.
+const TOGETHER_GHOST_SPEED = 1.1;
+const TOGETHER_SCORE_SCALE = 1.5;
 
 // --- Small helpers -------------------------------------------------------------
 
@@ -127,6 +130,7 @@ class Game {
         this.timeLeftMs = this.mode.timer ? this.mode.timer.startSeconds * 1000 : null;
         this.fruitsEaten = 0;
         this.current = 0;
+        this.togetherScores = [0, 0];
         // Two players take turns: the one who is not playing waits here with their own score, lives and board.
         this.profiles = this.twoPlayers ? [null, this.freshProfile()] : [];
         this.startLevel();
@@ -135,7 +139,16 @@ class Game {
     // --- Two players ---------------------------------------------------------------
 
     get twoPlayers() {
-        return this.run.players === 2;
+        return this.run.players === 'turns';
+    }
+
+    // Two Pac-Men in the same maze at the same time (lives are shared, each has their own score).
+    get together() {
+        return this.run.players === 'together';
+    }
+
+    get scoreScale() {
+        return this.mode.scoreScale * (this.together ? TOGETHER_SCORE_SCALE : 1);
     }
 
     freshProfile() {
@@ -177,12 +190,17 @@ class Game {
     }
 
     scores() {
+        if (this.together) {
+            return this.togetherScores;
+        }
         return [0, 1].map((player) => (player === this.current ? this.score : this.profiles[player].score));
     }
 
     // The score cells of the top bar: Score and Best, or one score per player.
     showScores() {
-        if (this.twoPlayers) {
+        if (this.together) {
+            ui.setVersus(this.scores(), -1);
+        } else if (this.twoPlayers) {
             ui.setVersus(this.scores(), this.current);
         } else {
             ui.setVersus(null);
@@ -235,7 +253,7 @@ class Game {
         this.canvas.style.setProperty('--maze-w', `${(this.maze.cols / MAX_COLS) * 100}%`);
         this.canvas.style.setProperty('--maze-h', `${(this.maze.rowCount / MAX_ROWS) * 100}%`);
         this.settings = levelSettings(this.level);
-        this.settings.ghostSpeed *= this.mode.ghostSpeedScale;
+        this.settings.ghostSpeed *= this.mode.ghostSpeedScale * (this.together ? TOGETHER_GHOST_SPEED : 1);
     }
 
     startLevel() {
@@ -257,12 +275,14 @@ class Game {
 
     // Used at the start of a level and after losing a life: the dots stay as they are.
     resetPositions() {
-        this.pacman = {
-            ...createEntity(this.maze.start.col, this.maze.start.row, DIRS.left),
+        const spots = this.pacmanSpots();
+        // With two, they start back to back: player 1 faces left and player 2 faces right.
+        this.pacmen = spots.map((spot, index) => ({
+            ...createEntity(spot.col, spot.row, index === 1 ? DIRS.right : DIRS.left),
             desired: null,
             desiredAt: 0,
             active: false,
-        };
+        }));
 
         this.ghosts = ghostSetup(this.level, this.maze).map((setup) => ({
             ...createEntity(setup.start.col, setup.start.row, DIRS.up),
@@ -285,6 +305,25 @@ class Game {
         this.status = 'ready';
     }
 
+    // Where each Pac-Man starts: the maze start, or two tiles of the same corridor in the game for two at once.
+    pacmanSpots() {
+        const { col, row } = this.maze.start;
+        if (!this.together) {
+            return [{ col, row }];
+        }
+        for (const gap of [3, 2, 1]) {
+            if (this.canWalk(col - gap, row, false) && this.canWalk(col + gap, row, false)) {
+                return [{ col: col - gap, row }, { col: col + gap, row }];
+            }
+        }
+        return [{ col, row }, { col, row }];
+    }
+
+    // The first Pac-Man: the one most of the code (and the ghosts of one-player games) cares about.
+    get pacman() {
+        return this.pacmen[0];
+    }
+
     // Starts a game with the chosen style and mode (or repeats the last one).
     start(run = this.run) {
         this.run = run;
@@ -296,6 +335,17 @@ class Game {
         ui.hideOverlay();
         playSound('start');
         this.count('games');
+        if (this.together) {
+            ui.toast(t('together.hint', { p1: this.keysOf(0), p2: this.keysOf(1) }));
+        }
+    }
+
+    // The four direction keys of a player, e.g. "W A S D" (or "arrows"), to remind who plays with what.
+    // The pixel font has no arrow symbols, so arrows are written as a word.
+    keysOf(slot) {
+        const bindings = getBindings();
+        const codes = ['up', 'left', 'down', 'right'].map((action) => bindings[action][slot]);
+        return codes.every((code) => code?.startsWith('Arrow')) ? t('together.arrows') : codes.map(keyLabel).join(' ');
     }
 
     // The quiet loop under the game: siren, scared ghosts or eyes going home. Silent when not playing.
@@ -349,13 +399,14 @@ class Game {
     // --- Input -------------------------------------------------------------------
 
     // A turn is remembered for a moment, so pressing a direction slightly before a corner still works.
-    steer(name) {
+    steer(name, player = 0) {
         if (this.status !== 'playing' && this.status !== 'ready') {
             return;
         }
-        this.pacman.desired = DIRS[name];
-        this.pacman.desiredAt = this.time;
-        this.pacman.active = true;
+        const pacman = this.pacmen[player] ?? this.pacmen[0];
+        pacman.desired = DIRS[name];
+        pacman.desiredAt = this.time;
+        pacman.active = true;
     }
 
     togglePause() {
@@ -490,7 +541,12 @@ class Game {
     // --- Pac-Man -----------------------------------------------------------------
 
     movePacman(seconds) {
-        const pacman = this.pacman;
+        for (const pacman of this.pacmen) {
+            this.movePacmanEntity(pacman, seconds);
+        }
+    }
+
+    movePacmanEntity(pacman, seconds) {
         if (!pacman.active) {
             return;
         }
@@ -512,6 +568,17 @@ class Game {
             (entity) => this.choosePacmanDirection(entity),
             (entity) => this.onPacmanArrive(entity),
         );
+    }
+
+    // The Pac-Man a ghost chases: the closest one.
+    nearestPacman(ghost) {
+        return this.pacmen.reduce((best, pacman) =>
+            Math.hypot(ghost.x - pacman.x, ghost.y - pacman.y) < Math.hypot(ghost.x - best.x, ghost.y - best.y) ? pacman : best,
+        );
+    }
+
+    playerOf(pacman) {
+        return this.pacmen.indexOf(pacman);
     }
 
     choosePacmanDirection(pacman) {
@@ -540,11 +607,11 @@ class Game {
 
         if (kind === 'o') {
             playSound('pellet');
-            this.addScore(PELLET_POINTS);
+            this.addScore(PELLET_POINTS, this.playerOf(pacman));
             this.frightenGhosts();
         } else {
             playSound('waka');
-            this.addScore(DOT_POINTS);
+            this.addScore(DOT_POINTS, this.playerOf(pacman));
         }
 
         if (this.fruitsShown < this.fruitAtDots.length && this.dotsEaten >= this.fruitAtDots[this.fruitsShown]) {
@@ -649,7 +716,7 @@ class Game {
             return ghost.corner;
         }
 
-        const pacman = this.pacman;
+        const pacman = this.nearestPacman(ghost);
         const pacTile = { col: Math.round(pacman.x), row: Math.round(pacman.y) };
         const ahead = (tiles) => ({ col: pacTile.col + pacman.dir.dx * tiles, row: pacTile.row + pacman.dir.dy * tiles });
 
@@ -689,12 +756,12 @@ class Game {
             if (ghost.mode === 'house' || ghost.mode === 'eaten') {
                 continue;
             }
-            const distance = Math.hypot(ghost.x - this.pacman.x, ghost.y - this.pacman.y);
-            if (distance > CATCH_DISTANCE) {
+            const caught = this.pacmen.find((pacman) => Math.hypot(ghost.x - pacman.x, ghost.y - pacman.y) <= CATCH_DISTANCE);
+            if (!caught) {
                 continue;
             }
             if (ghost.mode === 'frightened') {
-                this.eatGhost(ghost);
+                this.eatGhost(ghost, this.playerOf(caught));
             } else {
                 this.killPacman();
                 return;
@@ -702,7 +769,7 @@ class Game {
         }
     }
 
-    eatGhost(ghost) {
+    eatGhost(ghost, player = 0) {
         const points = GHOST_POINTS[Math.min(this.ghostChain, GHOST_POINTS.length - 1)];
         ui.vibrate(40);
         this.ghostChain += 1;
@@ -712,9 +779,9 @@ class Game {
             this.completeChallenge('combo');
         }
         ghost.mode = 'eaten';
-        this.addScore(points);
+        this.addScore(points, player);
         this.burst(ghost.x, ghost.y, this.theme.scared);
-        this.floatText(ghost.x, ghost.y, points * this.mode.scoreScale);
+        this.floatText(ghost.x, ghost.y, points * this.scoreScale);
         const bonus = this.mode.timer?.perGhostSeconds ?? 0;
         if (bonus > 0) {
             this.addTime(bonus);
@@ -743,7 +810,7 @@ class Game {
         }
         this.status = 'over';
         ui.showMessage(
-            this.twoPlayers
+            this.twoPlayers || this.together
                 ? this.versusMessage()
                 : {
                       title: t('over.title'),
@@ -760,11 +827,11 @@ class Game {
             return;
         }
         this.fruit.leftMs -= ms;
-        const distance = Math.hypot(this.pacman.x - this.maze.fruitSpot.col, this.pacman.y - this.maze.fruitSpot.row);
-        if (distance < 0.6) {
-            this.addScore(this.fruit.points);
+        const eater = this.pacmen.find((pacman) => Math.hypot(pacman.x - this.maze.fruitSpot.col, pacman.y - this.maze.fruitSpot.row) < 0.6);
+        if (eater) {
+            this.addScore(this.fruit.points, this.playerOf(eater));
             this.burst(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.theme.pellet);
-            this.floatText(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.fruit.points);
+            this.floatText(this.maze.fruitSpot.col, this.maze.fruitSpot.row, this.fruit.points * this.scoreScale);
             playSound('fruit');
             this.count('fruits');
             this.fruit = null;
@@ -777,13 +844,18 @@ class Game {
         }
     }
 
-    addScore(points) {
-        this.score += points * this.mode.scoreScale;
+    addScore(points, player = 0) {
+        const earned = Math.round(points * this.scoreScale);
+        if (this.together) {
+            this.togetherScores[player] += earned;
+        }
+        this.score = this.together ? Math.max(...this.togetherScores) : this.score + earned;
         this.count('topScore', this.score);
         if (this.score >= CHALLENGES.score.points) {
             this.completeChallenge('score');
         }
-        if (this.score > this.best) {
+        // Records are for one player; two at once (with their own scoring) do not compete with them.
+        if (!this.together && this.score > this.best) {
             this.best = this.score;
             setBest(this.run.style, this.run.mode, this.best);
         }
@@ -814,7 +886,7 @@ class Game {
         }
         this.status = 'over';
         ui.showMessage(
-            this.twoPlayers
+            this.twoPlayers || this.together
                 ? this.versusMessage()
                 : {
                       title: t('over.title'),
@@ -863,6 +935,14 @@ class Game {
 
     // --- Drawing -------------------------------------------------------------------
 
+    // Player 2 gets another skin so the two Pac-Men can be told apart.
+    skinOfPlayer(index) {
+        if (index === 0) {
+            return ui.skins.pacman;
+        }
+        return ui.skins.pacman === 'cheese' ? 'classic' : 'cheese';
+    }
+
     draw() {
         const { ctx, theme } = this;
         const isClearing = this.status === 'clear';
@@ -881,7 +961,12 @@ class Game {
                 view.drawGhost(ctx, theme, ui.skins.ghost, ghost, this.time);
             }
         }
-        view.drawPacman(ctx, theme, ui.skins.pacman, this.pacman, this.time, dyingProgress);
+        this.pacmen.forEach((pacman, index) => {
+            view.drawPacman(ctx, theme, this.skinOfPlayer(index), pacman, this.time, dyingProgress);
+        });
+        if (this.together) {
+            this.pacmen.forEach((pacman, index) => view.drawPlayerTag(ctx, theme, pacman, `${index + 1}`));
+        }
 
         view.drawParticles(ctx, this.particles);
         view.drawFloatingTexts(ctx, theme, this.floatingTexts);
@@ -927,7 +1012,8 @@ document.addEventListener('keydown', (event) => {
         game.togglePause();
     } else if (action) {
         event.preventDefault();
-        game.steer(action);
+        // Two at once: the first key of each action is player 1, the second one player 2.
+        game.steer(action, game.together ? slotFor(event.code) : 0);
     }
 });
 

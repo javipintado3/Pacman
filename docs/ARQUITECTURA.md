@@ -129,7 +129,15 @@ En la pantalla de modo, el selector **Jugadores** (1 o 2) se guarda en `ui.optio
 - **En el código (`game.js`):** `this.score`, `this.lives`, `this.level`... siempre son los del jugador en turno (`this.current`, 0 o 1). El que espera está guardado en `this.profiles`. `switchPlayer()` guarda al actual con `snapshot()`, carga al otro y arranca con "Jugador N". `afterDeath()` y `timeUp()` deciden si toca cambiar o si se acabó (`otherPlayerHasLives()`).
 - **Marcador:** en 2 jugadores las casillas Puntos y Récord pasan a ser **J1** y **J2** y la del jugador en turno se resalta (`ui.setVersus`, `game.showScores`). Con `ui.setVersus(null)` vuelve a lo normal.
 - Si se añade algo nuevo que sea **por jugador** (un contador de la partida, un bonus...), hay que meterlo en `snapshot()` y en `freshProfile()`.
-- Es por turnos y no a la vez a propósito: funciona igual con teclado y con móvil, sin repartir teclas.
+- Por turnos funciona igual con teclado y con móvil, sin repartir teclas.
+
+### Dos a la vez
+
+El selector tiene una tercera opción, **2 a la vez** (`run.players === 'together'`; las otras son `1` y `'turns'`). Es **solo para teclado**: en móviles y tablets (`pointer: coarse`) el botón se oculta.
+
+- **Reglas:** dos Pac-Man en el mismo tablero. Los puntos y los fantasmas son de quien se los come y cada uno tiene su puntuación (`togetherScores`); las **vidas son compartidas** (si atrapan a cualquiera, se pierde una y la ronda se reinicia para los dos). Para compensar tener dos jugadores es más difícil y da más: **fantasmas un 10 % más rápidos** y **puntos x1,5** (`TOGETHER_GHOST_SPEED` y `TOGETHER_SCORE_SCALE` en `game.js`). Gana quien termine con más puntos; no cuenta para los récords de un jugador.
+- **Teclas:** el jugador 1 usa la primera tecla de cada acción (flechas) y el jugador 2 la segunda (W A S D), también si se cambian en Controles (`slotFor` en `controls.js`). Al empezar sale un aviso con las teclas.
+- **En el código:** `game.pacmen` es la lista de Pac-Man (uno en las otras modalidades) y `game.pacman` el primero. `steer(dirección, jugador)` mueve al que toca, `addScore(puntos, jugador)` apunta los puntos, los fantasmas persiguen al Pac-Man más cercano (`nearestPacman`) y `drawPlayerTag` (`render.js`) pone J1 y J2 encima. El jugador 2 usa otra skin (queso o clásica) para distinguirlo y empieza mirando al lado contrario.
 
 ## Estadísticas y logros (js/stats.js)
 

@@ -28,6 +28,6 @@ Lo que no se puede comprobar desde el navegador de pruebas automáticas. Se marc
 - [ ] Comer fantasma y fruta jugando de verdad
 - [ ] Una partida larga (10 minutos) con fantasmas persiguiendo: ¿se nota justa la dificultad?
 - [ ] Skins: ver las tarjetas animadas al abrir la pantalla de skins
-- [ ] 2 jugadores: jugar de verdad un rato con otra persona; que el cambio de turno se entienda y que el marcador J1 / J2 se vea bien en el móvil
+- [ ] 2 jugadores (por turnos y a la vez): jugar de verdad un rato con otra persona; a la vez, que las teclas J1 y J2 no estorben; que el cambio de turno se entienda y que el marcador J1 / J2 se vea bien en el móvil
 - [ ] Instalar la app desde el botón de Opciones (Android) o con Compartir (iPhone) y abrirla sin conexión
 - [ ] Estadísticas: que salgan los avisos de logro y no tapen la partida

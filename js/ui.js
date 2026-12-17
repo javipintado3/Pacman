@@ -61,7 +61,8 @@ function loadOptions() {
             arrows: saved?.arrows === 'off' ? 'off' : defaults.arrows,
             swipe: saved?.swipe in SWIPE_MIN_DISTANCE ? saved.swipe : defaults.swipe,
             vibration: saved?.vibration === 'off' ? 'off' : defaults.vibration,
-            players: saved?.players === 2 ? 2 : defaults.players,
+            // Old versions saved a plain 2, which was the game by turns.
+            players: ['turns', 'together'].includes(saved?.players) ? saved.players : saved?.players === 2 ? 'turns' : defaults.players,
         };
     } catch {
         return defaults;
@@ -388,7 +389,7 @@ function renderLastRun() {
     const button = element('menu-last');
     button.hidden = lastRun === null;
     if (lastRun) {
-        button.textContent = t(lastRun.players === 2 ? 'menu.last.two' : 'menu.last', {
+        button.textContent = t(lastRun.players === 1 ? 'menu.last' : `menu.last.${lastRun.players}`, {
             style: t(`style.${lastRun.style}.name`),
             mode: t(`mode.${lastRun.mode}.name`),
             best: getBest(lastRun.style, lastRun.mode),
@@ -601,7 +602,7 @@ function bindOptions() {
     });
 
     bindSegmented('players', (value) => {
-        ui.options.players = Number(value) === 2 ? 2 : 1;
+        ui.options.players = value === '1' ? 1 : value;
         saveOptions();
     });
 
@@ -661,6 +662,8 @@ function bindOptions() {
     });
     document.addEventListener('fullscreenchange', syncOptions);
     bindInstall();
+    // Two at once needs two sets of keys, so it is not offered on phones and tablets.
+    document.querySelector('[data-option="players"] [data-value="together"]').hidden = window.matchMedia('(pointer: coarse)').matches;
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         actions.themeChanged();
         renderPreviews();
