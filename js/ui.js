@@ -590,9 +590,46 @@ function bindOptions() {
         }
     });
     document.addEventListener('fullscreenchange', syncOptions);
+    bindInstall();
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
         actions.themeChanged();
         renderPreviews();
+    });
+}
+
+// The "install as an app" row. Chrome and Edge give us an install prompt to trigger; iPhones have none,
+// so there the button only tells how to do it by hand. The row stays hidden once the game is installed.
+let installPrompt = null;
+
+function isInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+function bindInstall() {
+    const row = element('install-row');
+    const button = element('install');
+    const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    row.hidden = isInstalled() || !isIos;
+    button.textContent = t(isIos ? 'install.ios' : 'install.button');
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        installPrompt = event;
+        row.hidden = isInstalled();
+        button.textContent = t('install.button');
+    });
+    window.addEventListener('appinstalled', () => {
+        installPrompt = null;
+        row.hidden = true;
+    });
+    button.addEventListener('click', async () => {
+        if (!installPrompt) {
+            return;
+        }
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        row.hidden = true;
     });
 }
 
@@ -608,6 +645,7 @@ function syncOptions() {
     markSelected('vibration', ui.options.vibration);
     element('reset-progress').textContent = t('reset.button');
     element('fullscreen').textContent = t(document.fullscreenElement ? 'fullscreen.exit' : 'fullscreen.enter');
+    element('install').textContent = t(installPrompt || !/iphone|ipad|ipod/i.test(navigator.userAgent) ? 'install.button' : 'install.ios');
 }
 
 // --- Skin picker -------------------------------------------------------------------

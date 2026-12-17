@@ -60,7 +60,7 @@ pause / over  (pantalla "message": Seguir o Reintentar, y Menú)
 
 - **Aspecto y animación:** el menú principal ocupa todo el tablero con aspecto arcade de bits antiguos (negro, fuente Press Start 2P, colores clásicos). Su escena se dibuja en un `<canvas>` diminuto escalado sin suavizado, con sprites construidos píxel a píxel (`menu-scene.js`). Todo es función del tiempo, así que se puede pintar cualquier fotograma con `pacmanUi.scene.render(segundos)`. Solo corre mientras se ve el menú y se congela con efectos reducidos.
 - **Estilos y modos** se definen en `config.js` (`STYLES`, `MODES`). Los que tienen `available: false` salen como "Próximamente". Para activar uno basta con ponerlo a `true` y programar su regla.
-- **Opciones:** sonido (volumen y silencio), idioma, tema (sistema, claro, oscuro), efectos (completos o reducidos) y pantalla completa. Se guardan al momento.
+- **Opciones:** sonido (volumen y silencio), idioma, tema (sistema, claro, oscuro), efectos (completos o reducidos), pantalla completa e **instalar como app** (la fila solo sale si el navegador lo permite y aún no está instalada; en iPhone explica cómo hacerlo a mano; está en `bindInstall` de `ui.js`). Se guardan al momento.
 - **Textos:** todo lo que se lee está en `i18n.js`. El HTML usa `data-i18n="clave"` y el JS usa `t('clave', { valores })`.
 - **"Menú" a mitad de partida** abandona la partida (`game.toMenu()`).
 
@@ -141,6 +141,7 @@ No hay ficheros de audio: los sonidos se **fabrican en el momento** con la Web A
 - Flujo: una rama por cambio (`feat/...`, `fix/...`, `docs/...`) → Pull Request → merge con **merge commit** (no squash). Títulos y commits en inglés, descripción de la PR en español.
 - El repo es de la cuenta personal `javipintado3`. Si `gh` está con la cuenta de Viafirma, usar la otra solo para el comando: `GH_TOKEN=$(gh auth token --user javipintado3) gh pr create ...`.
 - Para probar en local basta un servidor estático en la carpeta (por ejemplo `py -3 -m http.server 8765`); abrir `index.html` directamente no sirve porque los módulos JS necesitan servidor.
+- **Ojo al probar cambios en local:** el service worker sirve los ficheros guardados, así que puede enseñar la versión vieja. Antes de recargar, en la consola: `for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k);`. Si aun así sale lo viejo, es la caché normal del navegador (Ctrl+F5).
 
 ## Lo que se guarda en el navegador (localStorage)
 
